@@ -21,7 +21,6 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input, inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { useHydrated } from "~/lib/hydrated";
 import { langLabel, runKindLabel, runStatusLabel } from "~/lib/research/labels";
 import { researchAreasQuery } from "~/lib/research/queries";
 import { runAction } from "~/lib/run-action";
@@ -54,7 +53,6 @@ function AreasPage() {
 }
 
 function AreaForm(props: { existing: readonly SearchAreaDto[]; onSaved: () => Promise<unknown> }) {
-  const hydrated = useHydrated();
   const [name, setName] = createSignal("");
   const [lang, setLang] = createSignal<ResearchLang>("de");
   const [mode, setMode] = createSignal<"polygon" | "around">("polygon");
@@ -83,7 +81,6 @@ function AreaForm(props: { existing: readonly SearchAreaDto[]; onSaved: () => Pr
     return all.length ? ringBbox(all) : null;
   });
   const canSave = () =>
-    hydrated() &&
     !busy() &&
     name().trim().length > 0 &&
     (mode() === "polygon" ? points().length >= 3 : Boolean(center()) && radiusKm() > 0);
@@ -245,7 +242,7 @@ function AreaForm(props: { existing: readonly SearchAreaDto[]; onSaved: () => Pr
             />
           </div>
           <Button type="submit" class="justify-self-start" disabled={!canSave()}>
-            {hydrated() ? m.research_area_save() : m.common_loading()}
+            {m.research_area_save()}
           </Button>
         </form>
       </CardContent>

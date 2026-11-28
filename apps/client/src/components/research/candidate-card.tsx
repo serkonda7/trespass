@@ -36,7 +36,6 @@ import {
 import { Input, inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
-import { useHydrated } from "~/lib/hydrated";
 import { precisionLabel } from "~/lib/labels";
 import { categoriesQuery } from "~/lib/locations/queries";
 import { statusLabel } from "~/lib/locations/status";
@@ -329,7 +328,6 @@ function AcceptDialog(props: {
   onClose: () => void;
   decide: Decide;
 }) {
-  const hydrated = useHydrated();
   const payload = props.candidate.payload as NewLocationPayload;
   const [name, setName] = createSignal(candidateTitle(props.candidate));
   const [categoryId, setCategoryId] = createSignal(
@@ -402,14 +400,10 @@ function AcceptDialog(props: {
             </Button>
             <Button
               type="submit"
-              disabled={!hydrated() || busy() || !name().trim()}
+              disabled={busy() || !name().trim()}
               data-testid="candidate-accept-submit"
             >
-              {hydrated()
-                ? props.later
-                  ? m.research_action_later()
-                  : m.research_action_accept()
-                : m.common_loading()}
+              {props.later ? m.research_action_later() : m.research_action_accept()}
             </Button>
           </DialogFooter>
         </form>
@@ -473,7 +467,6 @@ function MergeDialog(props: { candidate: CandidateDto; onClose: () => void; deci
 }
 
 function FactDialog(props: { candidate: CandidateDto; onClose: () => void; decide: Decide }) {
-  const hydrated = useHydrated();
   const p = props.candidate.payload as FactPayload;
   const [precision, setPrecision] = createSignal<HistoryPrecision>(p.datePrecision);
   const [dateFrom, setDateFrom] = createSignal(p.dateFrom);
@@ -543,12 +536,8 @@ function FactDialog(props: { candidate: CandidateDto; onClose: () => void; decid
             <Button type="button" variant="outline" onClick={props.onClose}>
               {m.common_cancel()}
             </Button>
-            <Button
-              type="submit"
-              disabled={!hydrated() || busy()}
-              data-testid="candidate-accept-submit"
-            >
-              {hydrated() ? m.research_action_accept() : m.common_loading()}
+            <Button type="submit" disabled={busy()} data-testid="candidate-accept-submit">
+              {m.research_action_accept()}
             </Button>
           </DialogFooter>
         </form>

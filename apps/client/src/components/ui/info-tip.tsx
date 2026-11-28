@@ -1,4 +1,4 @@
-// "i" after a label; hint on hover/focus via CSS only (works before hydration).
+// "i" after a label; hint on hover/focus via CSS only.
 // Positioned against the nearest `relative` ancestor. Keeps its id for
 // aria-describedby.
 import { m } from "@trespass/shared/paraglide/messages";

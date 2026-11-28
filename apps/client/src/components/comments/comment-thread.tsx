@@ -19,7 +19,6 @@ import { ConfirmButton } from "~/components/confirm-dialog";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { commentsQuery, commentsQueryKey } from "~/lib/comments/queries";
-import { useHydrated } from "~/lib/hydrated";
 import { runAction } from "~/lib/run-action";
 
 function Composer(props: {
@@ -31,7 +30,6 @@ function Composer(props: {
   onSubmit: (body: string) => Promise<boolean>;
   onCancel?: () => void;
 }) {
-  const hydrated = useHydrated();
   const [body, setBody] = createSignal(props.initial ?? "");
   const [busy, setBusy] = createSignal(false);
   const leak = createMemo(() => props.shared && hasCoordinateLikeText(body()));
@@ -56,7 +54,7 @@ function Composer(props: {
         placeholder={props.label}
         value={body()}
         onInput={(e) => setBody(e.currentTarget.value)}
-        disabled={!hydrated() || busy()}
+        disabled={busy()}
       />
       <Show when={leak()}>
         <p class="rounded-md border border-destructive p-2 text-sm text-destructive" role="alert">
@@ -64,8 +62,8 @@ function Composer(props: {
         </p>
       </Show>
       <div class="flex gap-2">
-        <Button type="submit" size="sm" disabled={!hydrated() || busy() || !body().trim()}>
-          {hydrated() ? props.submitLabel : m.common_loading()}
+        <Button type="submit" size="sm" disabled={busy() || !body().trim()}>
+          {props.submitLabel}
         </Button>
         <Show when={props.onCancel}>
           <Button type="button" size="sm" variant="ghost" onClick={() => props.onCancel?.()}>

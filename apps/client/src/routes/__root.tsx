@@ -1,15 +1,18 @@
 /// <reference types="vite/client" />
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/solid-router";
 import { m } from "@trespass/shared/paraglide/messages";
-import { type JSX, onMount } from "solid-js";
+import type { JSX } from "solid-js";
 import { HydrationScript } from "solid-js/web";
 import { Toaster } from "~/components/ui/toast";
-import { markHydrated } from "~/lib/hydrated";
 import { sessionQuery } from "~/lib/session-query";
 import type { RouterContext } from "~/router";
 import appCss from "~/styles/app.css?url";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  // SPA: the server renders only the document shell (per request, so scripts
+  // carry the CSP nonce); every route, loader and guard runs in the browser.
+  // Children inherit `false`.
+  ssr: false,
   // `context.user` (SessionUser | null) from the cached session, refreshed in the
   // background when stale. An ended session surfaces as 401 → /login.
   beforeLoad: async ({ context }) => ({
@@ -32,22 +35,23 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: () => (
     <main class="mx-auto grid max-w-3xl justify-items-start gap-3 p-4">
       <p>{m.error_not_found()}</p>
-      {/* A plain link: works even when the page failed before hydration. */}
+      {/* A plain link: a full reload recovers from a broken client state. */}
       <a href="/" class="text-primary underline underline-offset-4">
         {m.error_back_home()}
       </a>
     </main>
   ),
+  shellComponent: RootDocument,
   component: () => (
-    <RootDocument>
+    <>
       <Outlet />
-    </RootDocument>
+      <Toaster />
+    </>
   ),
 });
 
+/** The server-rendered document; the app mounts into it in the browser. */
 function RootDocument(props: { children: JSX.Element }) {
-  // Every page, including login and invite (outside the app shell).
-  onMount(markHydrated);
   return (
     <html lang="de">
       <head>
@@ -56,7 +60,6 @@ function RootDocument(props: { children: JSX.Element }) {
       </head>
       <body class="min-h-dvh antialiased">
         {props.children}
-        <Toaster />
         <Scripts />
       </body>
     </html>

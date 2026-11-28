@@ -1,5 +1,5 @@
-// Solid wrapper around MapLibre GL. The library is imported dynamically
-// (browser only, see loadMapLibs) so SSR never touches WebGL/window. Pins come from the server's
+// Solid wrapper around MapLibre GL. The library is imported dynamically (see
+// loadMapLibs) to keep it out of the route chunk. Pins come from the server's
 // already-serialized data; this component never computes visibility.
 
 import type { Point } from "@trespass/shared/geo/types";
@@ -30,19 +30,17 @@ type MapLibre = typeof import("maplibre-gl");
 type MapInstance = import("maplibre-gl").Map;
 type MarkerInstance = import("maplibre-gl").Marker;
 
-// Browser-only, memoized, started at module load so the ~300 kB MapLibre
-// download overlaps hydration. The SSR build drops these imports.
+// Memoized, started at module load so the ~300 kB MapLibre download overlaps
+// the first render.
 let mapLibs: Promise<[MapLibre, typeof import("~/lib/map/style")]> | undefined;
 function loadMapLibs() {
   mapLibs ??= Promise.all([import("maplibre-gl"), import("~/lib/map/style")]);
   return mapLibs;
 }
-if (!import.meta.env.SSR) {
-  // A failure here resurfaces (and is handled) when onMount awaits it.
-  loadMapLibs().catch(() => {
-    mapLibs = undefined;
-  });
-}
+// A failure here resurfaces (and is handled) when onMount awaits it.
+loadMapLibs().catch(() => {
+  mapLibs = undefined;
+});
 
 /** Map accents (hex: MapLibre paint properties do not read CSS variables). */
 const ACCENT = "#f08a3e";
@@ -139,9 +137,6 @@ export function MapView(props: {
   };
 
   onMount(async () => {
-    // Everything below is browser-only (see loadMapLibs). The CSS import at
-    // module scope is just an asset.
-    if (import.meta.env.SSR) return;
     // CSP: MapLibre's default worker is a blob URL. Serve the package's own
     // standalone worker from our origin instead (see scripts/fetch-map-assets.ts).
     const [maplibre, style] = await loadMapLibs();

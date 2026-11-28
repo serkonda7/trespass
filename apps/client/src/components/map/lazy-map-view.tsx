@@ -1,7 +1,7 @@
 // MapView that loads nothing until the page is idle and the map is near the
 // viewport. Pages where the map is secondary (the location form) use this so
-// MapLibre (~300 kB + style + worker) never competes with the route chunk,
-// hydration or the first interaction. The type import keeps map-view out of
+// MapLibre (~300 kB + style + worker) never competes with the route chunk
+// or the first interaction. The type import keeps map-view out of
 // the importing chunk.
 
 import { createSignal, type JSX, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
@@ -24,8 +24,6 @@ export function LazyMapView(props: Props): JSX.Element {
   let host: HTMLDivElement | undefined;
   const [show, setShow] = createSignal(false);
 
-  // onMount runs only in the browser, after hydration: SSR and the hydration
-  // pass always render the placeholder.
   onMount(() => {
     let cancelIdle: (() => void) | undefined;
     // After the window `load` event (all route chunks, fonts and images are

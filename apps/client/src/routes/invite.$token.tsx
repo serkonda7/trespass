@@ -9,7 +9,6 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { useHydrated } from "~/lib/hydrated";
 import { roleLabel } from "~/lib/labels";
 
 type InviteState = { kind: "valid"; role: Parameters<typeof roleLabel>[0] } | { kind: "invalid" };
@@ -42,7 +41,6 @@ function InvitePage() {
   const invite = useQuery(() => inviteQuery(params().token));
   const [error, setError] = createSignal<string | null>(null);
   const [pending, setPending] = createSignal(false);
-  const hydrated = useHydrated();
   const [usedUp, setUsedUp] = createSignal(false);
 
   async function onSubmit(e: SubmitEvent) {
@@ -145,13 +143,8 @@ function InvitePage() {
                         {error()}
                       </p>
                     </Show>
-                    {/* Disabled until hydrated: an early tap would submit natively. */}
-                    <Button
-                      type="submit"
-                      disabled={pending() || !hydrated()}
-                      aria-busy={!hydrated()}
-                    >
-                      {hydrated() ? m.invite_submit() : m.common_loading()}
+                    <Button type="submit" disabled={pending()}>
+                      {m.invite_submit()}
                     </Button>
                   </form>
                 </CardContent>

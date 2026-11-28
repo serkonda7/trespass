@@ -21,7 +21,6 @@
     "@tanstack/solid-form": "1.33.5",
     "@tanstack/solid-query": "5.108.0",
     "@tanstack/solid-router": "1.170.43",
-    "@tanstack/solid-router-ssr-query": "1.167.3",
     "@tanstack/solid-start": "1.169.5",
     "@trespass/server": "workspace:*",
     "@trespass/shared": "workspace:*",

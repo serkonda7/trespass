@@ -30,7 +30,6 @@ import { Input, inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { historyQuery } from "~/lib/history/queries";
-import { useHydrated } from "~/lib/hydrated";
 import { precisionLabel } from "~/lib/labels";
 import { runAction } from "~/lib/run-action";
 
@@ -277,7 +276,6 @@ function HistoryDialog(props: {
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const hydrated = useHydrated();
   const [v, setV] = createSignal<FormValues>(props.entry ? fromEntry(props.entry) : empty());
   const [busy, setBusy] = createSignal(false);
   const set = <K extends keyof FormValues>(k: K, value: FormValues[K]) =>
@@ -460,8 +458,8 @@ function HistoryDialog(props: {
             <Button type="button" variant="outline" onClick={props.onClose}>
               {m.common_cancel()}
             </Button>
-            <Button type="submit" disabled={!hydrated() || busy()}>
-              {hydrated() ? m.common_save() : m.common_loading()}
+            <Button type="submit" disabled={busy()}>
+              {m.common_save()}
             </Button>
           </DialogFooter>
         </form>

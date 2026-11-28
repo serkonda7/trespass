@@ -31,7 +31,6 @@ import { Input, inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { equipmentQuery } from "~/lib/equipment/queries";
-import { useHydrated } from "~/lib/hydrated";
 import { equipmentCategoryLabel } from "~/lib/labels";
 import { runAction } from "~/lib/run-action";
 
@@ -187,7 +186,6 @@ function EquipmentDialog(props: {
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const hydrated = useHydrated();
   const [d, setD] = createSignal(props.initial);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const submit = async (e: Event) => {
@@ -274,8 +272,8 @@ function EquipmentDialog(props: {
             <Button type="button" variant="outline" onClick={props.onClose}>
               {m.common_cancel()}
             </Button>
-            <Button type="submit" disabled={!hydrated() || !d().name.trim()}>
-              {hydrated() ? m.common_save() : m.common_loading()}
+            <Button type="submit" disabled={!d().name.trim()}>
+              {m.common_save()}
             </Button>
           </DialogFooter>
         </form>

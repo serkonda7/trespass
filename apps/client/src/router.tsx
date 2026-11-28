@@ -1,8 +1,13 @@
 // Must stay the first import: configures Zod before any schema is built.
 import "./lib/zod-config";
-import { hashKey, MutationCache, QueryCache, QueryClient } from "@tanstack/solid-query";
+import {
+  hashKey,
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/solid-query";
 import { createRouter } from "@tanstack/solid-router";
-import { setupRouterSsrQueryIntegration } from "@tanstack/solid-router-ssr-query";
 import { currentCspNonce } from "@trespass/shared/csp-nonce";
 import { goToLogin, isSignedOutError } from "@trespass/shared/error-text";
 import { sessionQuery } from "./lib/session-query";
@@ -11,7 +16,7 @@ import { routeTree } from "./routeTree.gen";
 export type RouterContext = { queryClient: QueryClient };
 
 export function getRouter() {
-  // One QueryClient per router: per request on the server, one in the browser.
+  // One QueryClient per router (per shell request on the server, one in the browser).
   // A 401 from any server function in the browser means the session is gone
   // (signed out elsewhere, disabled, password reset): go to /login.
   const onError = (err: unknown) => {
@@ -34,12 +39,12 @@ export function getRouter() {
     defaultPreload: "intent",
     // Loaders should read through queryClient.ensureQueryData; Query owns caching.
     defaultPreloadStaleTime: 0,
-    // CSP nonce for every inline script during SSR (undefined in the browser and in dev).
+    // CSP nonce for the shell's inline scripts (undefined in the browser and in dev).
     ssr: { nonce: currentCspNonce() },
+    Wrap: (props) => (
+      <QueryClientProvider client={queryClient}>{props.children}</QueryClientProvider>
+    ),
   });
-  // Dehydrates queries fetched during SSR, hydrates them in the browser and
-  // wraps the app in <QueryClientProvider>.
-  setupRouterSsrQueryIntegration({ router, queryClient });
   if (typeof window !== "undefined") rerunGuardsOnSessionChange(router, queryClient);
   return router;
 }
@@ -57,8 +62,7 @@ function rerunGuardsOnSessionChange(
   let last: unknown = queryClient.getQueryData(key);
   queryClient.getQueryCache().subscribe((event) => {
     if (event.query.queryHash !== hash) return;
-    // SSR hydration fills the query via "added"/setState, not "success":
-    // remember every value, but only a fetched change re-runs the guards.
+    // Remember every value, but only a fetched change re-runs the guards.
     if (event.type !== "added" && event.type !== "updated") return;
     const data = event.query.state.data;
     if (data === undefined) return;

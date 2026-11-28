@@ -14,7 +14,6 @@ import { Button } from "~/components/ui/button";
 import { Input, inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
-import { adoptTypedValue, useHydrated } from "~/lib/hydrated";
 import { runAction } from "~/lib/run-action";
 import {
   ACCESS_OPTIONS,
@@ -96,7 +95,6 @@ export function VisitForm(props: {
   conflict?: boolean;
   onReload?: () => void;
 }) {
-  const hydrated = useHydrated();
   const [values, setValues] = createSignal<VisitFormValues>(props.initial);
   const [preview, setPreview] = createSignal<string | null>(null);
   const [previewOpen, setPreviewOpen] = createSignal(false);
@@ -121,7 +119,7 @@ export function VisitForm(props: {
 
   const submit = async (event: Event) => {
     event.preventDefault();
-    if (!hydrated() || submitting()) return;
+    if (submitting()) return;
     setSubmitting(true);
     try {
       await props.onSubmit(values());
@@ -132,7 +130,7 @@ export function VisitForm(props: {
 
   return (
     <form class="grid gap-4" onSubmit={submit}>
-      <fieldset class="grid gap-4" disabled={!hydrated() || submitting()} aria-busy={!hydrated()}>
+      <fieldset class="grid gap-4" disabled={submitting()}>
         <Show when={props.conflict}>
           <div
             class="rounded-md border border-destructive p-3"
@@ -156,10 +154,6 @@ export function VisitForm(props: {
             type="date"
             required
             value={values().visitedOn}
-            ref={adoptTypedValue(
-              () => values().visitedOn,
-              (v) => set("visitedOn", v),
-            )}
             onInput={(e) => set("visitedOn", e.currentTarget.value)}
           />
         </Field>
@@ -261,10 +255,6 @@ export function VisitForm(props: {
             id="visit-journal"
             rows={10}
             value={values().journalMd}
-            ref={adoptTypedValue(
-              () => values().journalMd,
-              (v) => set("journalMd", v),
-            )}
             onInput={(e) => set("journalMd", e.currentTarget.value)}
           />
         </Field>
@@ -305,8 +295,8 @@ export function VisitForm(props: {
           </Show>
         </div>
       </fieldset>
-      <Button type="submit" disabled={!hydrated() || submitting()} aria-busy={!hydrated()}>
-        {hydrated() ? props.submitLabel : m.common_loading()}
+      <Button type="submit" disabled={submitting()}>
+        {props.submitLabel}
       </Button>
     </form>
   );

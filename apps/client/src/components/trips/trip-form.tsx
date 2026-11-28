@@ -10,7 +10,6 @@ import { Button } from "~/components/ui/button";
 import { Input, inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
-import { useHydrated } from "~/lib/hydrated";
 import { tripStatusLabel } from "~/lib/labels";
 
 type PersonRow = { userId: string; name: string };
@@ -107,7 +106,6 @@ export function TripForm(props: {
   onReload?: () => void;
   onSubmit: (values: TripFormValues) => Promise<boolean>;
 }) {
-  const hydrated = useHydrated();
   const [v, setV] = createSignal<TripFormValues>(props.initial);
   const [busy, setBusy] = createSignal(false);
   const users = createMemo(() => props.principals.filter((p) => p.kind === "user"));
@@ -122,7 +120,7 @@ export function TripForm(props: {
 
   const submit = async (e: Event) => {
     e.preventDefault();
-    if (!hydrated() || busy()) return;
+    if (busy()) return;
     setBusy(true);
     try {
       await props.onSubmit(v());
@@ -133,7 +131,7 @@ export function TripForm(props: {
 
   return (
     <form class="grid gap-4" onSubmit={submit}>
-      <fieldset class="grid gap-4" disabled={!hydrated() || busy()} aria-busy={!hydrated()}>
+      <fieldset class="grid gap-4" disabled={busy()}>
         <Show when={props.conflict}>
           <div class="rounded-md border border-destructive p-3" role="alert">
             <p class="font-semibold">{m.trips_conflict()}</p>
@@ -307,8 +305,8 @@ export function TripForm(props: {
           </p>
         </Show>
       </fieldset>
-      <Button type="submit" disabled={!hydrated() || busy()} aria-busy={!hydrated()}>
-        {hydrated() ? props.submitLabel : m.common_loading()}
+      <Button type="submit" disabled={busy()}>
+        {props.submitLabel}
       </Button>
     </form>
   );

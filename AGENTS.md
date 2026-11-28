@@ -2,11 +2,15 @@
 
 Trespass: private urbex log. Read DESIGN.md first.
 
-- **Stack**: Bun, TanStack Start (Solid, SSR, Nitro), SQLite (`bun:sqlite` +
+- **Stack**: Bun, TanStack Start (Solid, SPA, Nitro), SQLite (`bun:sqlite` +
   Drizzle), Better Auth (password + passkeys, invite-only), Tailwind 4 +
   Kobalte, Paraglide (German only), Biome.
 - **Dependencies** are pinned. Add one only on purpose:
   `bun add --exact <pkg> --cwd <workspace>`.
+- **Rendering**: SPA. The server renders only the HTML shell (root
+  `shellComponent`, per request for the CSP nonce); the root route sets
+  `ssr: false`, so every route, guard and loader runs in the browser. Don't
+  add `ssr: true` to a route.
 - **Status**: MVP, v1.1 and v1.3 done; v1.2 (push, check-in, offline) not yet.
 
 ## Workspaces
@@ -47,8 +51,7 @@ From the repo root: `bun run dev` · `check` (lint + typecheck) · `format` ·
 - **The worker has no Paraglide.** Nothing it imports may import
   `@trespass/shared/paraglide/messages`; store markers, render German in the
   web process.
-- Browser-only libraries are imported dynamically behind
-  `import.meta.env.SSR`.
+- Heavy browser libraries (MapLibre) are imported dynamically.
 - Never edit `routeTree.gen.ts` or `shared/paraglide/` (generated).
 
 ## Hardening
@@ -56,8 +59,6 @@ From the repo root: `bun run dev` · `check` (lint + typecheck) · `format` ·
 - CSP (production): no hand-written `<script>`/`<style>`, no
   `eval`/`new Function`. Inline scripts need the request nonce.
 - Non-GET with a foreign `Origin` → 403. From curl send `Origin: <ORIGIN>`.
-- Forms: disable submit until hydrated (`useHydrated()`,
-  `~/lib/hydrated.ts`).
 - Close the DB with `closeDb()`/`closeDatabase()`, never `$client.close()`.
   Long-running jobs watch their `signal`.
 
@@ -68,8 +69,8 @@ From the repo root: `bun run dev` · `check` (lint + typecheck) · `format` ·
   in `styles/app.css`.
 - Icons: import Tabler icons **only** in `components/ui/icons.tsx`, as plain
   named imports. Derive their types via `Parameters<typeof X>[0]`.
-- JSX slot props: resolve once with `children()`. Reading twice breaks
-  hydration silently.
+- JSX slot props: resolve once with `children()`. Reading twice creates
+  the element twice.
 - Admin sections: register in `lib/admin-sections.ts`, call `guardSection` in
   `beforeLoad`; server functions still use `roleMiddleware("admin")`.
 

@@ -25,7 +25,6 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
-import { useHydrated } from "~/lib/hydrated";
 import { EDITABLE_STATUSES, statusLabel } from "~/lib/locations/status";
 import { CategoryIcon } from "./category-icon";
 
@@ -107,7 +106,6 @@ export function LocationForm(props: {
   extra?: JSX.Element;
   submitLabel: string;
 }) {
-  const hydrated = useHydrated();
   const form = createForm(() => ({
     defaultValues: props.initial,
     onSubmit: async ({ value }) => {
@@ -152,11 +150,7 @@ export function LocationForm(props: {
         void form.handleSubmit();
       }}
     >
-      <fieldset
-        class="grid gap-4"
-        disabled={!hydrated() || form.state.isSubmitting}
-        aria-busy={!hydrated()}
-      >
+      <fieldset class="grid gap-4" disabled={form.state.isSubmitting}>
         <Field id="location-name" label={m.location_field_name()}>
           <Input
             id="location-name"
@@ -360,12 +354,8 @@ export function LocationForm(props: {
         {props.extra}
       </fieldset>
       <div class="flex gap-2">
-        <Button
-          type="submit"
-          disabled={!hydrated() || form.state.isSubmitting}
-          aria-busy={!hydrated()}
-        >
-          {hydrated() ? props.submitLabel : m.common_loading()}
+        <Button type="submit" disabled={form.state.isSubmitting}>
+          {props.submitLabel}
         </Button>
       </div>
     </form>

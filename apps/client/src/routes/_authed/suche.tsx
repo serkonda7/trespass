@@ -7,7 +7,6 @@ import { LocationRow } from "~/components/locations/location-row";
 import { IconSearch, IconSearchOff } from "~/components/ui/icons";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { adoptTypedValue } from "~/lib/hydrated";
 import { parseLocationSearch, patchLocationSearch, toListInput } from "~/lib/locations/list-search";
 import { categoriesQuery, locationSearchQuery } from "~/lib/locations/queries";
 
@@ -55,7 +54,6 @@ function SearchPage() {
             id="search-q"
             type="search"
             class="h-11 pl-10 text-base"
-            ref={adoptTypedValue(text, setText)}
             value={text()}
             placeholder={m.search_placeholder()}
             autocomplete="off"

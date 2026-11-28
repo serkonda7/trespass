@@ -9,7 +9,7 @@ export function buildCsp(nonce: string): string {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
     `style-src 'self' 'nonce-${nonce}'`,
-    // `style` attributes: SSR markup (tag colours, the nav grid, upload
+    // `style` attributes: rendered markup (tag colours, the nav grid, upload
     // progress) and Kobalte/Solid at runtime (popover position, scroll lock).
     // Attributes cannot load or run anything; <style> and scripts stay strict.
     "style-src-attr 'unsafe-inline'",

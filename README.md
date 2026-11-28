@@ -11,7 +11,7 @@ and a research inbox. Design: [DESIGN.md](DESIGN.md).
   templates, trips with route preview.
 - **v1.3**: research — search areas, OSM/Wikidata scans, web enrichment with
   checked quotes, monthly LLM budget, weekly watch, review inbox.
-- **Next**: Phase 0 on the VPS ([docs/PHASE0.md](docs/PHASE0.md)), then v1.2.
+- **Next**: Phase 0 on the VPS ([docs/infra-runbook.md](docs/infra-runbook.md)), then v1.2.
 
 ## Infra
 

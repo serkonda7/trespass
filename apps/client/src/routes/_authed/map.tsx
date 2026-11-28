@@ -17,7 +17,6 @@ import {
 import { Input, inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { cn } from "~/lib/cn";
-import { adoptTypedValue } from "~/lib/hydrated";
 import {
   activeFilterCount,
   parseLocationSearch,
@@ -157,7 +156,6 @@ function MapPage() {
               type="search"
               placeholder={m.map_filter_search()}
               class="border-border bg-popover/95 pl-9 shadow-lg shadow-black/30 backdrop-blur"
-              ref={adoptTypedValue(text, setText)}
               value={text()}
               onInput={(e) => {
                 setText(e.currentTarget.value);
@@ -235,7 +233,6 @@ function MapPage() {
                 <Label for="map-tag">{m.map_filter_tag()}</Label>
                 <Input
                   id="map-tag"
-                  ref={adoptTypedValue(tag, setTag)}
                   value={tag()}
                   onInput={(e) => {
                     setTag(e.currentTarget.value);
@@ -247,7 +244,6 @@ function MapPage() {
                 <Label for="map-country">{m.map_filter_country()}</Label>
                 <Input
                   id="map-country"
-                  ref={adoptTypedValue(country, setCountry)}
                   value={country()}
                   onInput={(e) => {
                     setCountry(e.currentTarget.value);

@@ -3,7 +3,7 @@ import { cn } from "~/lib/cn";
 
 // Slot props (kicker, description, actions, icon) are resolved once with
 // `children()`: reading a JSX prop twice (e.g. in <Show when> and its body)
-// would create the element twice and break hydration.
+// would create the element twice.
 
 /**
  * The top of a page: an optional mono kicker, the condensed title (always the
