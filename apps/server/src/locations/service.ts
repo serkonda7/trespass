@@ -161,13 +161,34 @@ function grantRowsFor(db: DbOrTx, locationId: string): GrantRow[] {
     .from(locationGrants)
     .where(eq(locationGrants.locationId, locationId))
     .all();
+  const userIds = rows.filter((g) => g.principalKind === "user").map((g) => g.principalId);
+  const groupIds = rows.filter((g) => g.principalKind !== "user").map((g) => g.principalId);
+  const userNames = new Map(
+    userIds.length
+      ? db
+          .select({ id: users.id, name: users.displayName })
+          .from(users)
+          .where(inArray(users.id, userIds))
+          .all()
+          .map((u) => [u.id, u.name])
+      : [],
+  );
+  const groupNames = new Map(
+    groupIds.length
+      ? db
+          .select({ id: groups.id, name: groups.name })
+          .from(groups)
+          .where(inArray(groups.id, groupIds))
+          .all()
+          .map((u) => [u.id, u.name])
+      : [],
+  );
   return rows
     .map((g) => {
       const name =
         g.principalKind === "user"
-          ? ownerName(db, g.principalId)
-          : (db.select({ name: groups.name }).from(groups).where(eq(groups.id, g.principalId)).get()
-              ?.name ?? null);
+          ? (userNames.get(g.principalId) ?? null)
+          : (groupNames.get(g.principalId) ?? null);
       return {
         principalKind: g.principalKind,
         principalId: g.principalId,
@@ -556,6 +577,9 @@ export function listPrincipals(db: AppDb): PrincipalOption[] {
 
 // --- Duplicates -----------------------------------------------------------------
 
+/** Max candidate rows examined by findDuplicates. */
+const DUPLICATE_LIMIT = 50;
+
 export function findDuplicates(
   db: AppDb,
   ctx: AuthCtx,
@@ -588,8 +612,8 @@ export function findDuplicates(
         ) as SQL,
       ),
     )
-    .orderBy(asc(locations.id))
-    .limit(DUPLICATE_RADIUS_M)
+    .orderBy(asc(sql`dist_sq`), asc(locations.id))
+    .limit(DUPLICATE_LIMIT)
     .all();
   return rows
     .filter((r) => r.distSq <= DUPLICATE_RADIUS_M ** 2 || similarNames(input.name, r.name))

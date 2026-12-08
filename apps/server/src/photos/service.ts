@@ -13,7 +13,7 @@ import {
 import { photoUrl } from "@trespass/shared/photos/rules";
 import type { PhotoList, PhotoSuggestion, SerializedPhoto } from "@trespass/shared/photos/types";
 import { PHOTO_SIZES } from "@trespass/shared/photos/types";
-import { and, asc, eq, gt, isNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { z } from "zod";
 import { recordEvent } from "../audit";
@@ -99,7 +99,7 @@ function requireRow(db: DbOrTx, ctx: AuthCtx, id: string): PhotoRow {
   return row;
 }
 
-function levelOf(db: DbOrTx, ctx: AuthCtx, row: PhotoRow): Level {
+function levelInput(row: PhotoRow) {
   if (
     !row.locationId ||
     !row.locationVisible ||
@@ -107,52 +107,99 @@ function levelOf(db: DbOrTx, ctx: AuthCtx, row: PhotoRow): Level {
     !row.visibility ||
     !row.friendsLevel
   )
-    return "none";
-  return (locationLevels(asDb(db), ctx, [
-    {
-      id: row.locationId,
-      ownerId: row.ownerId,
-      visibility: row.visibility as "private" | "friends",
-      friendsLevel: row.friendsLevel as "view" | "contribute",
-    },
-  ]).get(row.locationId) ?? "none") as Level;
+    return null;
+  return {
+    id: row.locationId,
+    ownerId: row.ownerId,
+    visibility: row.visibility as "private" | "friends",
+    friendsLevel: row.friendsLevel as "view" | "contribute",
+  };
 }
 
-function loadSuggestion(db: DbOrTx, ctx: AuthCtx, row: PhotoRow): PhotoSuggestion | null {
-  const id = row.photo.suggestedLocationId;
-  if (!id) return null;
-  const loc = photoLoc();
-  const found = db
-    .select({ id: loc.id, name: loc.name })
-    .from(loc)
-    .where(and(eq(loc.id, id), visibleLocationsWhere(ctx, loc)))
-    .get();
-  if (!found) return null;
-  let visitId: string | null = null;
-  let visitedOn: string | null = null;
-  if (row.photo.suggestedVisitId) {
-    const visit = db
-      .select({ id: visits.id, visitedOn: visits.visitedOn })
-      .from(visits)
-      .where(
-        and(
-          eq(visits.id, row.photo.suggestedVisitId),
-          eq(visits.locationId, id),
-          visibleVisitsWhere(ctx, visits),
-        ),
-      )
-      .get();
-    if (visit) {
-      visitId = visit.id;
-      visitedOn = visit.visitedOn;
-    }
+function levelOf(db: DbOrTx, ctx: AuthCtx, row: PhotoRow): Level {
+  const input = levelInput(row);
+  if (!input) return "none";
+  return (locationLevels(asDb(db), ctx, [input]).get(input.id) ?? "none") as Level;
+}
+
+/** Per-list lookups, computed once for all rows (levels, suggestions). */
+type Prepared = {
+  levels: Map<string, Level>;
+  suggestions: Map<string, PhotoSuggestion>;
+};
+
+function prepare(db: DbOrTx, ctx: AuthCtx, rows: readonly PhotoRow[]): Prepared {
+  const distinct = new Map<string, NonNullable<ReturnType<typeof levelInput>>>();
+  for (const row of rows) {
+    const input = levelInput(row);
+    if (input) distinct.set(input.id, input);
   }
-  return { locationId: found.id, locationName: found.name, visitId, visitedOn };
+  const levels = locationLevels(asDb(db), ctx, [...distinct.values()]);
+
+  // Suggestions: one query for the visible suggested locations, one for visits.
+  const locIds = [
+    ...new Set(
+      rows.flatMap((r) => (r.photo.suggestedLocationId ? [r.photo.suggestedLocationId] : [])),
+    ),
+  ];
+  const suggestions = new Map<string, PhotoSuggestion>();
+  if (locIds.length === 0) return { levels, suggestions };
+  const loc = photoLoc();
+  const foundLocs = new Map(
+    db
+      .select({ id: loc.id, name: loc.name })
+      .from(loc)
+      .where(and(inArray(loc.id, locIds), visibleLocationsWhere(ctx, loc)))
+      .all()
+      .map((l) => [l.id, l.name]),
+  );
+  const visitIds = [
+    ...new Set(
+      rows.flatMap((r) =>
+        r.photo.suggestedLocationId &&
+        foundLocs.has(r.photo.suggestedLocationId) &&
+        r.photo.suggestedVisitId
+          ? [r.photo.suggestedVisitId]
+          : [],
+      ),
+    ),
+  ];
+  const foundVisits = new Map(
+    visitIds.length === 0
+      ? []
+      : db
+          .select({ id: visits.id, locationId: visits.locationId, visitedOn: visits.visitedOn })
+          .from(visits)
+          .where(and(inArray(visits.id, visitIds), visibleVisitsWhere(ctx, visits)))
+          .all()
+          .map((v) => [v.id, v]),
+  );
+  for (const row of rows) {
+    const id = row.photo.suggestedLocationId;
+    const name = id ? foundLocs.get(id) : undefined;
+    if (!id || name === undefined) continue;
+    const visit = row.photo.suggestedVisitId
+      ? foundVisits.get(row.photo.suggestedVisitId)
+      : undefined;
+    const ok = visit && visit.locationId === id;
+    suggestions.set(row.photo.id, {
+      locationId: id,
+      locationName: name,
+      visitId: ok ? visit.id : null,
+      visitedOn: ok ? visit.visitedOn : null,
+    });
+  }
+  return { levels, suggestions };
 }
 
-function serialize(db: DbOrTx, ctx: AuthCtx, row: PhotoRow): SerializedPhoto {
+function serialize(
+  db: DbOrTx,
+  ctx: AuthCtx,
+  row: PhotoRow,
+  prepared: Prepared = prepare(db, ctx, [row]),
+): SerializedPhoto {
   const photo = row.photo;
-  const level = levelOf(db, ctx, row);
+  const level = prepared.levels.get(row.locationId ?? "") ?? "none";
   const canEdit = canEditPhoto(ctx, photo, level);
   const canDelete = canDeletePhoto(ctx, photo, level);
   const urls = Object.fromEntries(
@@ -185,7 +232,7 @@ function serialize(db: DbOrTx, ctx: AuthCtx, row: PhotoRow): SerializedPhoto {
   if (photo.gpsLat !== null && photo.gpsLon !== null) {
     out.gps = { lat: photo.gpsLat, lon: photo.gpsLon };
   }
-  out.suggestion = loadSuggestion(db, ctx, row);
+  out.suggestion = prepared.suggestions.get(photo.id) ?? null;
   return out;
 }
 
@@ -210,9 +257,26 @@ export function listPhotos(db: AppDb, ctx: AuthCtx, raw: unknown): PhotoList {
     if (!visit) throw photoNotFound();
     where.push(eq(photos.visitId, visit.id));
   }
+  if (input.visitIds) {
+    // Batch form: invisible visits are simply excluded (in SQL), no 404.
+    where.push(
+      inArray(photos.visitId, input.visitIds),
+      inArray(
+        photos.visitId,
+        db
+          .select({ id: visits.id })
+          .from(visits)
+          .where(and(inArray(visits.id, input.visitIds), visibleVisitsWhere(ctx, visits))),
+      ),
+    );
+  }
   if (input.unsorted) where.push(isNull(photos.locationId), isNull(photos.visitId));
-  const rows = selectRows(db, ctx, where).slice(0, input.limit ?? 2000);
-  return { photos: rows.map((row) => serialize(db, ctx, row)), ...(level ? { level } : {}) };
+  const rows = selectRows(db, ctx, where, { limit: input.limit ?? 2000 });
+  const prepared = prepare(db, ctx, rows);
+  return {
+    photos: rows.map((row) => serialize(db, ctx, row, prepared)),
+    ...(level ? { level } : {}),
+  };
 }
 
 export function getPhoto(db: AppDb, ctx: AuthCtx, raw: unknown): SerializedPhoto {
@@ -247,8 +311,9 @@ export async function* photoPagesForExport(
     });
     if (rows.length === 0) return;
     after = rows[rows.length - 1]?.photo.id ?? after;
+    const prepared = prepare(db, ctx, rows);
     const page = rows.map((row) => ({
-      dto: serialize(db, ctx, row),
+      dto: serialize(db, ctx, row, prepared),
       sha256: row.photo.sha256,
       mime: row.photo.mime,
       status: row.photo.status,

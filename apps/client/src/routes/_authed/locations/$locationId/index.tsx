@@ -53,8 +53,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { showToast } from "~/components/ui/toast";
 import { LocationTimeline } from "~/components/visits/location-timeline";
 import { cn } from "~/lib/cn";
+import { commentsQuery } from "~/lib/comments/queries";
+import { historyQuery } from "~/lib/history/queries";
 import { locationQuery } from "~/lib/locations/queries";
+import { photosQuery } from "~/lib/photos/queries";
 import { runAction } from "~/lib/run-action";
+import { locationTimelineQuery } from "~/lib/visits/queries";
 
 export const Route = createFileRoute("/_authed/locations/$locationId/")({
   beforeLoad: ({ params }) => {
@@ -118,6 +122,18 @@ function LocationView(props: {
 }) {
   const loc = () => props.location;
   const qc = useQueryClient();
+  // Tab panels mount lazily; warm a tab's data when the pointer/focus reaches it.
+  const warm = (tab: "visits" | "photos" | "history" | "comments") => {
+    const run = () => {
+      const id = loc().id;
+      if (tab === "visits") void qc.prefetchQuery(locationTimelineQuery(id));
+      else if (tab === "photos")
+        void qc.prefetchQuery(photosQuery({ locationId: id, limit: 2000 }));
+      else if (tab === "history") void qc.prefetchQuery(historyQuery(id));
+      else void qc.prefetchQuery(commentsQuery({ kind: "location", id }));
+    };
+    return { onPointerEnter: run, onFocus: run };
+  };
   const navigate = useNavigate();
   const [shareOpen, setShareOpen] = createSignal(false);
   const [moveOpen, setMoveOpen] = createSignal(false);
@@ -307,10 +323,18 @@ function LocationView(props: {
       <Tabs defaultValue="overview" class="min-w-0">
         <TabsList class="flex w-full justify-start overflow-x-auto [scrollbar-width:none]">
           <TabsTrigger value="overview">{m.location_tab_overview()}</TabsTrigger>
-          <TabsTrigger value="visits">{m.location_tab_visits()}</TabsTrigger>
-          <TabsTrigger value="photos">{m.location_tab_photos()}</TabsTrigger>
-          <TabsTrigger value="history">{m.location_tab_history()}</TabsTrigger>
-          <TabsTrigger value="comments">{m.location_tab_comments()}</TabsTrigger>
+          <TabsTrigger value="visits" {...warm("visits")}>
+            {m.location_tab_visits()}
+          </TabsTrigger>
+          <TabsTrigger value="photos" {...warm("photos")}>
+            {m.location_tab_photos()}
+          </TabsTrigger>
+          <TabsTrigger value="history" {...warm("history")}>
+            {m.location_tab_history()}
+          </TabsTrigger>
+          <TabsTrigger value="comments" {...warm("comments")}>
+            {m.location_tab_comments()}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">

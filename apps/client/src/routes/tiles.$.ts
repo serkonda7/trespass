@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { authCtxFromRequest } from "@trespass/server/auth/context";
+import { authCtxFromRequestCached } from "@trespass/server/auth/context";
 import { createTileGetHandler } from "@trespass/server/tiles/handler";
 import { getAppTileReader } from "@trespass/server/tiles/store";
 
@@ -7,7 +7,7 @@ import { getAppTileReader } from "@trespass/server/tiles/store";
 // because a literal ".mvt" after a dynamic segment is not a valid param name
 // in TanStack Router. It answers 401 JSON — not a redirect — without a session.
 const GET = createTileGetHandler({
-  resolve: authCtxFromRequest,
+  resolve: authCtxFromRequestCached,
   reader: getAppTileReader,
 });
 

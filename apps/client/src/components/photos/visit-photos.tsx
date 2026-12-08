@@ -1,21 +1,23 @@
 // Photo thumbnails on a visit card and the picker that inserts `photo:ID`
 // embeds into the journal editor. Both read the server-filtered photo list.
-import { useQuery } from "@tanstack/solid-query";
+import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { m } from "@trespass/shared/paraglide/messages";
 import { photoUrl } from "@trespass/shared/photos/rules";
+import type { SerializedPhoto } from "@trespass/shared/photos/types";
 import { For, Show } from "solid-js";
 import { photosQuery } from "~/lib/photos/queries";
 import { PhotoGallery } from "./gallery";
 
-export function VisitPhotoThumbs(props: { visitId: string }) {
-  const q = useQuery(() => photosQuery({ visitId: props.visitId }));
+/** Renders the given photos of one visit (batched by the page, see useVisitPhotos). */
+export function VisitPhotoThumbs(props: { photos: SerializedPhoto[] }) {
+  const qc = useQueryClient();
   return (
-    <Show when={(q.data?.photos.length ?? 0) > 0}>
+    <Show when={props.photos.length > 0}>
       <div data-testid="visit-photo-thumbs">
         <p class="text-xs text-muted-foreground">{m.photos_visit_thumbs()}</p>
         <PhotoGallery
-          photos={q.data?.photos ?? []}
-          onChanged={() => void q.refetch()}
+          photos={props.photos}
+          onChanged={() => qc.invalidateQueries({ queryKey: ["photos"] })}
           class="pt-1"
         />
       </div>

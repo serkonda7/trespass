@@ -35,7 +35,11 @@ export function parseTileCoords(raw: {
 export function tileResponse(coords: TileCoords | null, reader: TileReader): Response {
   if (!coords) return new Response(null, { status: 400 });
   const data = readTile(reader, coords.z, coords.x, coords.y);
-  if (!data) return new Response(null, { status: 204 });
+  if (!data)
+    return new Response(null, {
+      status: 204,
+      headers: { "Cache-Control": "private, max-age=86400" },
+    });
   const gzip = data[0] === 0x1f && data[1] === 0x8b;
   return new Response(Buffer.from(data), {
     headers: {

@@ -7,6 +7,7 @@ import { authCtxFromRequest, HttpError } from "./context";
 export {
   authCtxFromHeaders,
   authCtxFromRequest,
+  authCtxFromRequestCached,
   getAuth,
   HttpError,
   httpErrorResponse,

@@ -22,8 +22,8 @@ export const locationListQuery = (input: ListLocationsInput) =>
   queryOptions({
     queryKey: ["locations", "list", input],
     queryFn: () => listLocationsFn({ data: input }),
-    // The map's bbox query already refetches on moveend; a window-focus
-    // refetch would otherwise cause surprise requests (and 401 redirects).
+    // A window-focus refetch would otherwise cause surprise requests (and
+    // 401 redirects).
     refetchOnWindowFocus: false,
   });
 

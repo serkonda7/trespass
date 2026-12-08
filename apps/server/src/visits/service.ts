@@ -80,7 +80,7 @@ const encodeCursor = (c: FeedCursor) =>
 // --- Helpers --------------------------------------------------------------------
 
 function peopleFor(db: DbOrTx, visitId: string): SerializedVisitPerson[] {
-  return db
+  const list = db
     .select({
       userId: visitPeople.userId,
       name: visitPeople.name,
@@ -94,8 +94,8 @@ function peopleFor(db: DbOrTx, visitId: string): SerializedVisitPerson[] {
       userId: p.userId,
       name: p.name,
       displayName: p.name ?? p.displayName ?? p.userId ?? "",
-    }))
-    .sort((a, b) => a.displayName.localeCompare(b.displayName, "de"));
+    }));
+  return sortPeople(list);
 }
 
 function replacePeople(db: DbOrTx, visitId: string, people: readonly VisitPersonInput[]) {
@@ -137,10 +137,80 @@ type VisitRow = {
   locationVisible: number;
 };
 
-function serializeRow(db: DbOrTx, ctx: AuthCtx, row: VisitRow, level: Level): SerializedVisit {
-  // Batch-check embedded photo ids in SQL with the photo visibility predicate;
+/** Per-page lookups so list paths avoid one query per visit. */
+type Prefetched = {
+  authors: Map<string, string>;
+  people: Map<string, SerializedVisitPerson[]>;
+  embeds: Map<string, string>;
+};
+
+const CHUNK = 500;
+
+function chunks<T>(items: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += CHUNK) out.push(items.slice(i, i + CHUNK));
+  return out;
+}
+
+function sortPeople(list: SerializedVisitPerson[]): SerializedVisitPerson[] {
+  return list.sort((a, b) => a.displayName.localeCompare(b.displayName, "de"));
+}
+
+function prefetchFor(db: DbOrTx, ctx: AuthCtx, rows: readonly VisitRow[]): Prefetched {
+  const authors = new Map<string, string>();
+  for (const ids of chunks([...new Set(rows.map((r) => r.visit.authorId))])) {
+    for (const u of db
+      .select({ id: users.id, name: users.displayName })
+      .from(users)
+      .where(inArray(users.id, ids))
+      .all()) {
+      authors.set(u.id, u.name);
+    }
+  }
+  const people = new Map<string, SerializedVisitPerson[]>();
+  for (const ids of chunks(rows.map((r) => r.visit.id))) {
+    const found = db
+      .select({
+        visitId: visitPeople.visitId,
+        userId: visitPeople.userId,
+        name: visitPeople.name,
+        displayName: users.displayName,
+      })
+      .from(visitPeople)
+      .leftJoin(users, eq(users.id, visitPeople.userId))
+      .where(inArray(visitPeople.visitId, ids))
+      .all();
+    for (const p of found) {
+      const list = people.get(p.visitId) ?? [];
+      list.push({
+        userId: p.userId,
+        name: p.name,
+        displayName: p.name ?? p.displayName ?? p.userId ?? "",
+      });
+      people.set(p.visitId, list);
+    }
+  }
+  for (const list of people.values()) sortPeople(list);
+  const embedIds = [...new Set(rows.flatMap((r) => photoEmbedIds(r.visit.journalMd)))];
+  const embeds = new Map<string, string>();
+  for (const ids of chunks(embedIds)) {
+    for (const [k, v] of resolvePhotoEmbeds(asDb(db), ctx, ids)) embeds.set(k, v);
+  }
+  return { authors, people, embeds };
+}
+
+function serializeRow(
+  db: DbOrTx,
+  ctx: AuthCtx,
+  row: VisitRow,
+  level: Level,
+  pre?: Prefetched,
+): SerializedVisit {
+  // Embedded photo ids are checked in SQL with the photo visibility predicate;
   // a photo the viewer cannot see is dropped rather than linked.
-  const embeds = resolvePhotoEmbeds(asDb(db), ctx, photoEmbedIds(row.visit.journalMd));
+  const embeds = pre
+    ? pre.embeds
+    : resolvePhotoEmbeds(asDb(db), ctx, photoEmbedIds(row.visit.journalMd));
   const canEdit = canMutateVisit(ctx, row.visit, level, "edit");
   const canDelete = canMutateVisit(ctx, row.visit, level, "delete");
   const out: SerializedVisit = {
@@ -152,19 +222,20 @@ function serializeRow(db: DbOrTx, ctx: AuthCtx, row: VisitRow, level: Level): Se
         ? { id: row.locationId, name: row.locationName ?? "", country: row.country }
         : null,
     authorId: row.visit.authorId,
-    authorName:
-      db
-        .select({ name: users.displayName })
-        .from(users)
-        .where(eq(users.id, row.visit.authorId))
-        .get()?.name ?? "",
+    authorName: pre
+      ? (pre.authors.get(row.visit.authorId) ?? "")
+      : (db
+          .select({ name: users.displayName })
+          .from(users)
+          .where(eq(users.id, row.visit.authorId))
+          .get()?.name ?? ""),
     visitedOn: row.visit.visitedOn,
     conditions: row.visit.conditions,
     journalHtml: renderJournalMarkdown(row.visit.journalMd, {
       resolvePhoto: (id) => embeds.get(id) ?? null,
     }),
     excerpt: journalExcerpt(row.visit.journalMd),
-    people: peopleFor(db, row.visit.id),
+    people: pre ? (pre.people.get(row.visit.id) ?? []) : peopleFor(db, row.visit.id),
     permissions: { canEdit, canDelete },
     version: row.visit.version,
     createdAt: row.visit.createdAt,
@@ -328,7 +399,8 @@ export function listVisitsForLocation(
     .where(and(eq(visits.locationId, locationId), visibleVisitsWhere(ctx, visits)))
     .orderBy(desc(visits.visitedOn), desc(visits.createdAt));
   const rows = query.all();
-  return rows.map((row) => serializeRow(db, ctx, row, found.level));
+  const pre = prefetchFor(db, ctx, rows);
+  return rows.map((row) => serializeRow(db, ctx, row, found.level, pre));
 }
 
 /** Journal feed of everything the caller can see, newest first, cursor paged. */
@@ -338,7 +410,10 @@ export function listFeed(db: AppDb, ctx: AuthCtx, raw: FeedInput): FeedPage {
   const loc = visitLocation();
   const conditions: SQL[] = [visibleVisitsWhere(ctx, visits)];
   if (input.authorId) conditions.push(eq(visits.authorId, input.authorId));
-  if (input.year) conditions.push(sql`${visits.visitedOn} like ${`${input.year}-%`}`);
+  if (input.year) {
+    const [from, to] = yearRange(input.year);
+    conditions.push(sql`${visits.visitedOn} >= ${from} and ${visits.visitedOn} < ${to}`);
+  }
   if (cursor) {
     conditions.push(
       sql`(${visits.createdAt} < ${cursor.at} or (${visits.createdAt} = ${cursor.at} and ${visits.id} < ${cursor.id}))`,
@@ -378,8 +453,9 @@ export function listFeed(db: AppDb, ctx: AuthCtx, raw: FeedInput): FeedPage {
         : [],
     ),
   );
+  const pre = prefetchFor(db, ctx, page);
   const out = page.map((row) =>
-    serializeRow(db, ctx, row, levels.get(row.locationId ?? "") ?? "none"),
+    serializeRow(db, ctx, row, levels.get(row.locationId ?? "") ?? "none", pre),
   );
   let nextCursor: string | null = null;
   if (rows.length > input.limit && page.length) {
@@ -409,32 +485,50 @@ export async function* visitPagesForExport(
   }
 }
 
+/** Half-open [from, to) bounds of a year over 'YYYY-MM-DD' text, index-friendly. */
+function yearRange(year: number): [string, string] {
+  const y = (n: number) => String(n).padStart(4, "0");
+  return [`${y(year)}-01-01`, `${y(year + 1)}-01-01`];
+}
+
 /** Counts over visible visits only; countries come from visible locations. */
 export function yearReview(db: AppDb, ctx: AuthCtx, raw: { year: number }): YearReview {
   const { year } = parseInput(yearInput, raw);
   const loc = visitLocation();
-  const rows = db
+  const [from, to] = yearRange(year);
+  const where = and(
+    visibleVisitsWhere(ctx, visits),
+    sql`${visits.visitedOn} >= ${from} and ${visits.visitedOn} < ${to}`,
+  );
+  const totals = db
     .select({
-      locationId: visits.locationId,
-      visitedOn: visits.visitedOn,
-      country: sql<
-        string | null
-      >`case when ${visibleVisitLocationWhere(ctx, loc)} then ${loc.country} else null end`,
+      visits: sql<number>`count(*)`,
+      locations: sql<number>`count(distinct ${visits.locationId})`,
+      countries: sql<number>`count(distinct nullif(case when ${visibleVisitLocationWhere(ctx, loc)} then ${loc.country} else null end, ''))`,
     })
     .from(visits)
     .leftJoin(loc, eq(loc.id, visits.locationId))
-    .where(and(visibleVisitsWhere(ctx, visits), sql`${visits.visitedOn} like ${`${year}-%`}`))
+    .where(where)
+    .get();
+  const byMonth = db
+    .select({
+      month: sql<string>`substr(${visits.visitedOn}, 6, 2)`,
+      n: sql<number>`count(*)`,
+    })
+    .from(visits)
+    .where(where)
+    .groupBy(sql`substr(${visits.visitedOn}, 6, 2)`)
     .all();
   const months = Array.from({ length: 12 }, () => 0);
-  for (const row of rows) {
-    const month = Number(row.visitedOn.slice(5, 7));
-    if (month >= 1 && month <= 12) months[month - 1]++;
+  for (const row of byMonth) {
+    const month = Number(row.month);
+    if (month >= 1 && month <= 12) months[month - 1] += row.n;
   }
   return {
     year,
-    visits: rows.length,
-    locations: new Set(rows.map((r) => r.locationId)).size,
-    countries: new Set(rows.map((r) => r.country).filter((c): c is string => Boolean(c))).size,
+    visits: totals?.visits ?? 0,
+    locations: totals?.locations ?? 0,
+    countries: totals?.countries ?? 0,
     months,
   };
 }

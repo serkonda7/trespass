@@ -5,6 +5,7 @@ import { Link } from "@tanstack/solid-router";
 import { deleteVisitFn } from "@trespass/server/visits/functions";
 import { browserTimeZone, formatIsoDay } from "@trespass/shared/format";
 import { m } from "@trespass/shared/paraglide/messages";
+import type { SerializedPhoto } from "@trespass/shared/photos/types";
 import type { SerializedVisit } from "@trespass/shared/visits/types";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { CommentThread } from "~/components/comments/comment-thread";
@@ -22,6 +23,8 @@ export function VisitCard(props: {
   /** The location's IANA zone, when known to the caller. */
   tz?: string;
   showLocation?: boolean;
+  /** This visit's photos (batched by the page). */
+  photos?: SerializedPhoto[];
   onChanged?: () => void;
 }) {
   const qc = useQueryClient();
@@ -90,7 +93,7 @@ export function VisitCard(props: {
           </ul>
         </Show>
 
-        <VisitPhotoThumbs visitId={props.visit.id} />
+        <VisitPhotoThumbs photos={props.photos ?? []} />
 
         <Show when={props.visit.journalHtml}>
           <div

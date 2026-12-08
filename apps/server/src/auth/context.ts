@@ -64,6 +64,65 @@ export function authCtxFromRequest(request: Request): Promise<AuthCtx | null> {
   return p;
 }
 
+const SESSION_CACHE_TTL_MS = 30_000;
+const SESSION_CACHE_MAX = 1000;
+const sessionUserCache = new Map<string, { userId: string; until: number }>();
+
+function sessionCookieValue(headers: Headers): string | null {
+  const raw = headers.get("cookie");
+  if (!raw) return null;
+  const https = new URL(getEnv().ORIGIN).protocol === "https:";
+  const name = `${https ? "__Host-tr" : "tr"}.session_token`;
+  for (const part of raw.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq > 0 && part.slice(0, eq).trim() === name) return part.slice(eq + 1).trim() || null;
+  }
+  return null;
+}
+
+/**
+ * Like authCtxFromRequest, but caches the session-token -> userId lookup for
+ * 30 s (never past the session's expiresAt). For hot GET endpoints only
+ * (tiles, files). loadAuthCtx still runs on every call, so disabled users and
+ * role/group changes apply at once. Tradeoff: a signed-out or revoked session
+ * can still read tiles/photos for up to 30 s. Only successful lookups are cached.
+ */
+export function authCtxFromRequestCached(
+  request: Request,
+  deps: { auth: Auth; db: AppDb } = { auth: getAuth(), db: getDb() },
+): Promise<AuthCtx | null> {
+  let p = perRequest.get(request);
+  if (!p) {
+    p = resolveCached(request.headers, deps);
+    perRequest.set(request, p);
+  }
+  return p;
+}
+
+async function resolveCached(
+  headers: Headers,
+  deps: { auth: Auth; db: AppDb },
+): Promise<AuthCtx | null> {
+  const key = sessionCookieValue(headers);
+  if (!key) return authCtxFromHeaders(headers, deps);
+  const now = Date.now();
+  const hit = sessionUserCache.get(key);
+  if (hit && hit.until > now) return loadAuthCtx(deps.db, hit.userId);
+  if (hit) sessionUserCache.delete(key);
+  const session = await deps.auth.api.getSession({ headers });
+  if (!session) return null;
+  const expires = new Date(session.session.expiresAt).getTime();
+  const until = Math.min(now + SESSION_CACHE_TTL_MS, expires);
+  if (until > now) {
+    if (sessionUserCache.size >= SESSION_CACHE_MAX) {
+      const oldest = sessionUserCache.keys().next().value;
+      if (oldest !== undefined) sessionUserCache.delete(oldest);
+    }
+    sessionUserCache.set(key, { userId: session.user.id, until });
+  }
+  return loadAuthCtx(deps.db, session.user.id);
+}
+
 /** Throws HttpError(403) unless ctx has one of the roles. Returns ctx for chaining. */
 export function requireRole(ctx: AuthCtx, ...roles: Role[]): AuthCtx {
   if (!roles.includes(ctx.role)) throw new HttpError(403, "Forbidden");

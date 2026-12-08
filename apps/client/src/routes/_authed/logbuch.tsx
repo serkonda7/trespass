@@ -10,6 +10,7 @@ import { inputClass } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { VisitCard } from "~/components/visits/visit-card";
 import { cn } from "~/lib/cn";
+import { useVisitPhotos } from "~/lib/photos/queries";
 import { visitFeedQuery, yearReviewQuery } from "~/lib/visits/queries";
 
 export const Route = createFileRoute("/_authed/logbuch")({
@@ -29,6 +30,7 @@ function LogbookPage() {
   const feed = useInfiniteQuery(() => visitFeedQuery({ limit: 20 }));
   const review = useQuery(() => yearReviewQuery(year()));
   const rows = createMemo(() => feed.data?.pages.flatMap((p) => p.rows) ?? []);
+  const photos = useVisitPhotos(() => rows().map((v) => v.id));
   const years = Array.from({ length: 11 }, (_, i) => new Date().getFullYear() - i);
   const maxMonth = createMemo(() => Math.max(1, ...(review.data?.months ?? [])));
 
@@ -134,7 +136,9 @@ function LogbookPage() {
           when={rows().length > 0}
           fallback={<EmptyState icon={<IconBook />}>{m.logbook_feed_empty()}</EmptyState>}
         >
-          <For each={rows()}>{(visit) => <VisitCard visit={visit} showLocation />}</For>
+          <For each={rows()}>
+            {(visit) => <VisitCard visit={visit} showLocation photos={photos().get(visit.id)} />}
+          </For>
           <Show when={feed.hasNextPage}>
             <Button
               variant="outline"

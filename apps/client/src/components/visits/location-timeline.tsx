@@ -5,6 +5,7 @@ import { Link } from "@tanstack/solid-router";
 import { formatIsoDay } from "@trespass/shared/format";
 import type { LocationStatus } from "@trespass/shared/locations/types";
 import { m } from "@trespass/shared/paraglide/messages";
+import type { SerializedPhoto } from "@trespass/shared/photos/types";
 import type { TimelineEntry } from "@trespass/shared/visits/types";
 import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { HistoryCard } from "~/components/history/history-section";
@@ -12,12 +13,16 @@ import { EmptyState } from "~/components/layout/page-header";
 import { buttonVariants } from "~/components/ui/button";
 import { IconPlus } from "~/components/ui/icons";
 import { statusLabel } from "~/lib/locations/status";
+import { useVisitPhotos } from "~/lib/photos/queries";
 import { locationTimelineQuery } from "~/lib/visits/queries";
 import { VisitCard } from "./visit-card";
 
 export function LocationTimeline(props: { locationId: string; tz: string; canAdd: boolean }) {
   const timeline = useQuery(() => locationTimelineQuery(props.locationId));
   const [reload, setReload] = createSignal(0);
+  const photos = useVisitPhotos(() =>
+    (timeline.data ?? []).flatMap((e) => (e.kind === "visit" ? [e.visit.id] : [])),
+  );
 
   return (
     <div class="grid gap-3">
@@ -54,6 +59,7 @@ export function LocationTimeline(props: { locationId: string; tz: string; canAdd
                 <TimelineItem
                   entry={entry}
                   tz={props.tz}
+                  photos={photos()}
                   onChanged={() => setReload((n) => n + 1)}
                 />
               </li>
@@ -65,13 +71,25 @@ export function LocationTimeline(props: { locationId: string; tz: string; canAdd
   );
 }
 
-function TimelineItem(props: { entry: TimelineEntry; tz: string; onChanged: () => void }) {
+function TimelineItem(props: {
+  entry: TimelineEntry;
+  tz: string;
+  photos: Map<string, SerializedPhoto[]>;
+  onChanged: () => void;
+}) {
   return (
     <Switch>
       <Match when={props.entry.kind === "visit"}>
         {(() => {
           const entry = props.entry as Extract<TimelineEntry, { kind: "visit" }>;
-          return <VisitCard visit={entry.visit} tz={props.tz} onChanged={props.onChanged} />;
+          return (
+            <VisitCard
+              visit={entry.visit}
+              tz={props.tz}
+              photos={props.photos.get(entry.visit.id)}
+              onChanged={props.onChanged}
+            />
+          );
         })()}
       </Match>
       <Match when={props.entry.kind === "history"}>

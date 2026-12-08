@@ -92,6 +92,11 @@ export function toListInput(
   return input;
 }
 
+/** The map's single list query: filters only, no bbox, as many rows as allowed. */
+export function mapListInput(s: LocationSearch): ListLocationsInput {
+  return toListInput(s, { limit: MAP_LIMIT_MAX });
+}
+
 /** Number of active filters (excluding the free-text search) for the UI. */
 export function activeFilterCount(s: LocationSearch): number {
   return (

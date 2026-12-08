@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/solid-query";
+import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/solid-router";
 import { can } from "@trespass/shared/app-actions";
+import { splitBbox } from "@trespass/shared/geo/distance";
 import type { LocationStatus } from "@trespass/shared/locations/types";
 import { m } from "@trespass/shared/paraglide/messages";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
@@ -19,15 +20,21 @@ import { Label } from "~/components/ui/label";
 import { cn } from "~/lib/cn";
 import {
   activeFilterCount,
+  mapListInput,
   parseLocationSearch,
   patchLocationSearch,
-  toListInput,
 } from "~/lib/locations/list-search";
 import { categoriesQuery, locationListQuery } from "~/lib/locations/queries";
 import { STATUSES, statusLabel } from "~/lib/locations/status";
 
 export const Route = createFileRoute("/_authed/map")({
   validateSearch: parseLocationSearch,
+  loaderDeps: ({ search }) => search,
+  // Fire-and-forget: overlaps the MapLibre chunk download; hover-preload warms it.
+  loader: ({ context, deps }) => {
+    void context.queryClient.prefetchQuery(locationListQuery(mapListInput(deps)));
+    void context.queryClient.prefetchQuery(categoriesQuery());
+  },
   head: () => ({ meta: [{ title: `${m.nav_map()} · ${m.app_name()}` }] }),
   component: MapPage,
 });
@@ -88,11 +95,16 @@ function MapPage() {
       resetScroll: false,
     });
 
-  const list = useQuery(() =>
-    locationListQuery(toListInput(search(), { bbox: usedBbox() ?? undefined, limit: 2000 })),
-  );
+  // One query per filter set; the map gets every row (MapLibre culls) and the
+  // list/count are narrowed to the viewport client-side. Keeping the previous
+  // result while a new filter set loads avoids blanking the pins.
+  const list = useQuery(() => ({
+    ...locationListQuery(mapListInput(search())),
+    placeholderData: keepPreviousData,
+  }));
+  const rows = createMemo(() => list.data?.rows ?? []);
   const points = createMemo<MapPoint[]>(() =>
-    (list.data?.rows ?? []).map((r) => ({
+    rows().map((r) => ({
       id: r.id,
       name: r.name,
       status: r.status,
@@ -101,19 +113,31 @@ function MapPage() {
       lon: r.point.lon,
     })),
   );
+  // Viewport culling of rows the server already returned (not authorization).
+  const visibleRows = createMemo(() => {
+    const box = usedBbox();
+    const all = rows();
+    if (!box) return all;
+    const boxes = splitBbox(box);
+    return all.filter((r) =>
+      boxes.some(
+        (b) =>
+          r.point.lat >= b.minLat &&
+          r.point.lat <= b.maxLat &&
+          r.point.lon >= b.minLon &&
+          r.point.lon <= b.maxLon,
+      ),
+    );
+  });
 
-  // Fit once after the initial (unfiltered by bbox) load, then let the user
-  // pan/zoom freely. The memo settles on that first box and keeps it, so the
-  // map sees one change (null → box) and never refits on later refetches.
-  const initial = useQuery(() => locationListQuery(toListInput(search(), { limit: 2000 })));
+  // Fit once after the first load, then let the user pan/zoom freely. The memo
+  // settles on that first box and keeps it, so the map sees one change
+  // (null -> box) and never refits on later refetches.
   let firstFit: MapBbox | null = null;
   const fit = createMemo<MapBbox | null>(() => {
     if (firstFit) return firstFit;
-    if (initial.isFetching) return null;
-    firstFit =
-      bboxOfPoints(
-        (initial.data?.rows ?? []).map((r) => ({ ...r, lat: r.point.lat, lon: r.point.lon })),
-      ) ?? GERMANY;
+    if (list.isPending) return null;
+    firstFit = bboxOfPoints(points()) ?? GERMANY;
     return firstFit;
   });
 
@@ -286,7 +310,7 @@ function MapPage() {
         >
           <div class="flex items-center justify-between gap-2 border-b px-4 py-2">
             <p class="kicker" aria-hidden="true">
-              {m.map_count({ count: points().length })}
+              {m.map_count({ count: visibleRows().length })}
             </p>
             <Button
               variant="ghost"
@@ -300,10 +324,10 @@ function MapPage() {
           </div>
           <div class="min-h-0 flex-1 overflow-y-auto">
             <Show
-              when={points().length === 0}
+              when={visibleRows().length === 0}
               fallback={
                 <ul class="divide-y">
-                  <For each={list.data?.rows ?? []}>
+                  <For each={visibleRows()}>
                     {(loc) => (
                       <li>
                         <LocationRow location={loc} />
@@ -331,7 +355,7 @@ function MapPage() {
             <IconList />
             {m.map_list()}
             <span class="font-mono text-xs text-muted-foreground" role="status">
-              {m.map_count({ count: points().length })}
+              {m.map_count({ count: visibleRows().length })}
             </span>
           </Button>
           <Show when={can({ role: ctx().user.role }, "createLocation")}>

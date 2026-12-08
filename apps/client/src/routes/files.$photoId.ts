@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { withAuth } from "@trespass/server/auth/context";
+import { authCtxFromRequestCached, withAuth } from "@trespass/server/auth/context";
 import { getDb } from "@trespass/server/db/client";
 import { servePhoto } from "@trespass/server/photos/serve";
 import { getPhotoStore } from "@trespass/server/photos/storage";
@@ -10,12 +10,15 @@ import { getPhotoStore } from "@trespass/server/photos/storage";
 export const Route = createFileRoute("/files/$photoId")({
   server: {
     handlers: {
-      GET: withAuth<{ request: Request; params: { photoId: string } }>(({ request, params }, ctx) =>
-        servePhoto(getDb(), ctx, getPhotoStore(), request, params.photoId),
+      GET: withAuth<{ request: Request; params: { photoId: string } }>(
+        ({ request, params }, ctx) =>
+          servePhoto(getDb(), ctx, getPhotoStore(), request, params.photoId),
+        { resolve: authCtxFromRequestCached },
       ),
       HEAD: withAuth<{ request: Request; params: { photoId: string } }>(
         ({ request, params }, ctx) =>
           servePhoto(getDb(), ctx, getPhotoStore(), request, params.photoId),
+        { resolve: authCtxFromRequestCached },
       ),
     },
   },

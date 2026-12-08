@@ -8,6 +8,8 @@ export const photoIdInput = z.object({ id });
 export const listPhotosInput = z.object({
   locationId: id.optional(),
   visitId: id.optional(),
+  /** Batch form: photos of several visits at once (invisible visits are skipped). */
+  visitIds: z.array(id).min(1).max(100).optional(),
   /** The uploader's own unsorted photos (plus admins). */
   unsorted: z.literal(true).optional(),
   limit: z.number().int().min(1).max(2000).optional(),

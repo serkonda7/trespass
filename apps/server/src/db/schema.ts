@@ -376,6 +376,8 @@ export const visits = sqliteTable(
   (t) => [
     index("visits_location_date_idx").on(t.locationId, t.visitedOn),
     index("visits_author_idx").on(t.authorId),
+    index("visits_created_idx").on(t.createdAt, t.id),
+    index("visits_visited_on_idx").on(t.visitedOn),
   ],
 );
 
