@@ -13,10 +13,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "zod": "4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@inlang/paraglide-js": "3.2.2",
-    "@inlang/plugin-message-format": "4.6.0"
+    "@inlang/paraglide-js": "3.5.0",
+    "@inlang/plugin-message-format": "4.6.3"
   }
 }

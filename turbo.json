@@ -3,7 +3,6 @@
   "ui": "stream",
   "envMode": "loose",
   "tasks": {
-    "//#lint": {},
     "transit": { "dependsOn": ["^transit"] },
     "gen": { "dependsOn": ["^gen"], "cache": false },
     "typecheck": { "dependsOn": ["transit", "gen", "^gen"] },

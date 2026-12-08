@@ -3,19 +3,25 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
+  "catalog": {
+    "@better-auth/passkey": "1.7.30",
+    "@tanstack/solid-start": "1.170.1",
+    "better-auth": "1.7.30",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "gen": "turbo run gen",
     "typecheck": "turbo run typecheck",
-    "check": "turbo run lint typecheck",
-    "lint": "biome check .",
-    "format": "biome check --write .",
+    "lint": "biome check --write",
+    "lint:ci": "biome ci",
     "start": "bun run apps/client/.output/server/index.mjs",
     "worker": "bun apps/server/scripts/worker.ts",
     "create-admin-invite": "bun apps/server/scripts/create-admin-invite.ts",
@@ -26,9 +32,9 @@
     "check-dns": "bash deploy/check-dns.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@types/bun": "1.4.4",
-    "turbo": "2.11.10",
+    "@biomejs/biome": "2.6.10",
+    "@types/bun": "1.4.5",
+    "turbo": "2.11.14",
     "typescript": "7.0.2"
   }
 }

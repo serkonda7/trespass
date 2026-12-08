@@ -1,5 +1,5 @@
 # App + worker image, built on the VPS by compose (`build: ..`).
-FROM oven/bun:1.4.4 AS build
+FROM oven/bun:1.4.5 AS build
 WORKDIR /app
 # Workspace manifests first, so the install layer survives source edits.
 COPY package.json bun.lock bunfig.toml ./
@@ -16,7 +16,7 @@ RUN bun run build
 # Production-only install: the runtime needs the web bundle's externals and the
 # worker's server/shared dependencies, but none of the build/test tools. A separate
 # stage keeps `build`'s dev install (turbo, vite, Paraglide compiler) intact.
-FROM oven/bun:1.4.4 AS deps
+FROM oven/bun:1.4.5 AS deps
 WORKDIR /app
 # Workspace manifests first, so the install layer survives source edits.
 COPY package.json bun.lock bunfig.toml ./
@@ -28,7 +28,7 @@ COPY packages/shared/package.json packages/shared/
 # are installed so the web bundle's externals resolve alongside the worker's.
 RUN bun install --frozen-lockfile --production
 
-FROM oven/bun:1.4.4-slim
+FROM oven/bun:1.4.5-slim
 # go-pmtiles CLI for the worker. Pinned release; the tarball's
 # sha256 was computed from the pinned Linux_x86_64 asset on 2026-11-18 (that
 # release publishes no checksums file). Bump version AND hash together.

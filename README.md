@@ -22,7 +22,7 @@ same VPS.
 ## Build
 
 ```sh
-bun install && bun run check && bun run build
+bun install && bun run lint:ci && bun run typecheck && bun run build
 ```
 
 Layout and conventions: [AGENTS.md](AGENTS.md).

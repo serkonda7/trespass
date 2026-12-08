@@ -6,7 +6,9 @@ Trespass: private urbex log.
   Drizzle), Better Auth (password + passkeys, invite-only), Tailwind 4 +
   Kobalte, Paraglide (German only), Biome.
 - **Dependencies** are pinned. Add one only on purpose:
-  `bun add --exact <pkg> --cwd <workspace>`.
+  `bun add --exact <pkg> --cwd <workspace>`. A package used by several
+  workspaces gets its version in the root `catalog`; reference it as
+  `"catalog:"`.
 - **Rendering**: SPA. The server renders only the HTML shell (root
   `shellComponent`, per request for the CSP nonce); the root route sets
   `ssr: false`, so every route, guard and loader runs in the browser. Don't
@@ -32,7 +34,7 @@ Import across workspaces as `@trespass/server/locations/functions` (path below
 
 ## Commands
 
-From the repo root: `bun run dev` · `check` (lint + typecheck) · `format` ·
+From the repo root: `bun run dev` · `lint` (Biome, writes fixes) · `lint:ci` · `typecheck` ·
 `build` · `db:generate` · `gen` · `worker` · `create-admin-invite`.
 
 ## Conventions
