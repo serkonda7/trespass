@@ -21,6 +21,7 @@ import {
   IconChevronsLeft,
   IconChevronsRight,
   IconLayoutDashboard,
+  IconList,
   IconLogout,
   IconMap,
   IconMenu2,
@@ -39,6 +40,7 @@ import { writeSidebarCollapsed } from "~/lib/sidebar";
 type Path =
   | "/"
   | "/map"
+  | "/locations"
   | "/logbuch"
   | "/touren"
   | "/suche"
@@ -70,7 +72,11 @@ const NAV: NavGroup[] = [
         to: "/map",
         label: m.nav_map,
         icon: IconMap,
-        also: ["/locations"],
+      },
+      {
+        to: "/locations",
+        label: m.nav_locations,
+        icon: IconList,
         add: { to: "/locations/new", label: m.nav_new_location, action: "createLocation" },
       },
       { to: "/suche", label: m.nav_search, icon: IconSearch },

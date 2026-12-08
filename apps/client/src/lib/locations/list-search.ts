@@ -15,7 +15,12 @@ export type LocationSearch = {
   category?: string[];
   tag?: string[];
   country?: string[];
+  /** List page order; the map ignores it. Default: by name. */
+  sort?: LocationSort;
 };
+
+export const LOCATION_SORTS = ["name", "new", "old"] as const;
+export type LocationSort = (typeof LOCATION_SORTS)[number];
 
 const rawList = (value: unknown): string[] => {
   const values = Array.isArray(value) ? value : [value];
@@ -55,6 +60,10 @@ export function parseLocationSearch(raw: Record<string, unknown>): LocationSearc
   if (tag.length) out.tag = tag;
   const country = listOf(raw.country, 50);
   if (country.length) out.country = country;
+  const sort = one(raw.sort);
+  if (sort && sort !== "name" && (LOCATION_SORTS as readonly string[]).includes(sort)) {
+    out.sort = sort as LocationSort;
+  }
   return out;
 }
 
@@ -66,6 +75,7 @@ export function cleanLocationSearch(s: LocationSearch): LocationSearch {
   if (s.category?.length) out.category = [...new Set(s.category)];
   if (s.tag?.length) out.tag = [...new Set(s.tag)];
   if (s.country?.length) out.country = [...new Set(s.country)];
+  if (s.sort && s.sort !== "name") out.sort = s.sort;
   return out;
 }
 
