@@ -30,7 +30,6 @@ import {
   IconRoute,
   IconSearch,
   IconSettings,
-  IconTelescope,
   IconUser,
   IconX,
 } from "~/components/ui/icons";
@@ -46,7 +45,6 @@ type Path =
   | "/suche"
   | "/ausruestung"
   | "/fotos/unsortiert"
-  | "/recherche"
   | "/admin";
 
 type NavItem = {
@@ -103,10 +101,7 @@ const NAV: NavGroup[] = [
   },
   {
     label: m.nav_group_tools,
-    items: [
-      { to: "/recherche", label: m.nav_research, icon: IconTelescope, action: "research" },
-      { to: "/admin", label: m.nav_admin, icon: IconSettings, roles: ["admin", "member"] },
-    ],
+    items: [{ to: "/admin", label: m.nav_admin, icon: IconSettings, roles: ["admin", "member"] }],
   },
 ];
 

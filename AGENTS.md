@@ -11,7 +11,8 @@ Trespass: private urbex log. Read DESIGN.md first.
   `shellComponent`, per request for the CSP nonce); the root route sets
   `ssr: false`, so every route, guard and loader runs in the browser. Don't
   add `ssr: true` to a route.
-- **Status**: MVP, v1.1 and v1.3 done; v1.2 (push, check-in, offline) not yet.
+- **Status**: MVP and v1.1 done; v1.2 (push, check-in, offline) not yet. v1.3
+  research was removed for now (tables dropped in `0013_drop_research`).
 
 ## Workspaces
 
@@ -105,14 +106,3 @@ From the repo root: `bun run dev` · `check` (lint + typecheck) · `format` ·
 - **Export** (`docs/export-format.md`): for a new table or column, decide
   whether it is exported and update `server/export/build.ts` and the doc.
   Never export auth data, invites, sessions, secrets or notifications.
-
-## Research (DESIGN §6)
-
-- Admin only. **The inbox (`candidates`) is the only output**; no job
-  changes a location.
-- Page text is untrusted: the LLM has no tools and returns schema JSON; a fact
-  is kept only if its quote appears verbatim.
-- **Never send coordinates to the LLM or to search.**
-- Crawl politely: robots.txt, per-host delay, generic UA, no private hosts.
-- Dedupe (`research/store.ts`) uses exact coordinates — never reuse it outside
-  admin-only code.

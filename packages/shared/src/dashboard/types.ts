@@ -11,8 +11,6 @@ export type Dashboard = {
   statusCounts: Record<LocationStatus, number>;
   /** The caller's own photos that are attached to nothing yet. */
   unsortedPhotos: number;
-  /** Open research candidates; present only for callers who may research. */
-  researchInbox?: number;
   /** Visible visits of the current year. */
   year: YearReview;
   /** The newest visible visits. */

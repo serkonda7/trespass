@@ -2,7 +2,7 @@ import { Link } from "@tanstack/solid-router";
 import { For } from "solid-js";
 import { cn } from "~/lib/cn";
 
-/** Underlined section links below a page title (admin, research). */
+/** Underlined section links below a page title (admin). */
 export function SectionNav(props: {
   label: string;
   items: readonly { to: string; label: () => string }[];

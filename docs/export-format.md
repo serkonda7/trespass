@@ -126,10 +126,6 @@ the body (HTML stays in `data/visits.json`).
 verifications, invite token hashes, `auth_email`, `email_verified`, `image`,
 jobs, settings secrets, notifications.
 
-**Research working data** is not exported (`search_areas`, `research_runs`,
-`candidates`, `research_watch`, `http_cache`). Accepted results are ordinary
-locations/history. `history.json` keeps `candidateId` as a plain id.
-
 ## Tickets and limits
 
 - Max two concurrent exports, one per user.

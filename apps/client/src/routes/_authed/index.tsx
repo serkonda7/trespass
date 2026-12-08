@@ -18,7 +18,6 @@ import {
   IconPhoto,
   IconPlus,
   IconRoute,
-  IconTelescope,
 } from "~/components/ui/icons";
 import { cn } from "~/lib/cn";
 import { dashboardQuery } from "~/lib/dashboard/queries";
@@ -35,7 +34,7 @@ export const Route = createFileRoute("/_authed/")({
 type Stat = {
   label: string;
   value: number;
-  to: "/map" | "/logbuch" | "/fotos/unsortiert" | "/recherche";
+  to: "/map" | "/logbuch" | "/fotos/unsortiert";
   icon: (props: { class?: string }) => JSX.Element;
   /** Draws attention (something waits for the user). */
   pending?: boolean;
@@ -64,15 +63,6 @@ function stats(d: Dashboard, canUpload: boolean): Stat[] {
       to: "/fotos/unsortiert",
       icon: IconPhoto,
       pending: d.unsortedPhotos > 0,
-    });
-  }
-  if (d.researchInbox !== undefined) {
-    out.push({
-      label: m.dashboard_inbox(),
-      value: d.researchInbox,
-      to: "/recherche",
-      icon: IconTelescope,
-      pending: d.researchInbox > 0,
     });
   }
   return out;

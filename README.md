@@ -1,7 +1,7 @@
 # Trespass
 
-Private log of abandoned places: map, journal, photos, history, trip planning
-and a research inbox. Design: [DESIGN.md](DESIGN.md).
+Private log of abandoned places: map, journal, photos, history and trip
+planning. Design: [DESIGN.md](DESIGN.md).
 
 ## Status
 
@@ -9,8 +9,7 @@ and a research inbox. Design: [DESIGN.md](DESIGN.md).
   grants; self-hosted map tiles; visits and journal; photos; search; ZIP export.
 - **v1.1**: history with archive.org sources, comments, equipment and packing
   templates, trips with route preview.
-- **v1.3**: research — search areas, OSM/Wikidata scans, web enrichment with
-  checked quotes, monthly LLM budget, weekly watch, review inbox.
+- **v1.3** (research inbox) was removed for now.
 - **Next**: Phase 0 on the VPS ([docs/infra-runbook.md](docs/infra-runbook.md)), then v1.2.
 
 ## Infra

@@ -17,10 +17,10 @@ Copy Hausmeister's `deploy/` and change:
 
 | File | Change |
 | --- | --- |
-| `compose.yaml` | `name: trespass`; tailscale `hostname: trespass`, `--advertise-tags=tag:trespass`; add the `worker` service (same image, `bun run worker`, same `./data`); optional `searxng` under `profiles: [research]`; `mem_limit` on every service (DESIGN §8.4) |
+| `compose.yaml` | `name: trespass`; tailscale `hostname: trespass`, `--advertise-tags=tag:trespass`; add the `worker` service (same image, `bun run worker`, same `./data`); `mem_limit` on every service (DESIGN §8.4) |
 | `Caddyfile` | `request_body max_size 110MB` (photos); everything else stays as it is |
 | `litestream.yml`, `.env.backup.example` | New bucket name |
-| `.env.example` | `DOMAIN=lp.example.de`; add `ANTHROPIC_API_KEY`, `VAPID_*`, `SMTP_URL`, `NTFY_URL`, `HEALTHCHECK_URL` |
+| `.env.example` | `DOMAIN=lp.example.de`; add `VAPID_*`, `SMTP_URL`, `NTFY_URL`, `HEALTHCHECK_URL` |
 | `host/desec-setup.sh` | Make the token name a parameter (`trespass-caddy-acme`) |
 | `check-dns.sh` | Make the test record name a parameter |
 | `host/install-timers.sh`, `backup-uploads.sh`, `restore-test.sh` | Unit names `trespass-*`; backup at **04:15**, restore test on the 2nd of the month at 05:00; the restore test compares location and photo counts; path `/opt/trespass` |

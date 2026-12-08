@@ -2,14 +2,13 @@
 // SQL predicates as the map, the journal and the trips list, and rows come
 // from those services' own serializers.
 
-import { can } from "@trespass/shared/app-actions";
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import type { Dashboard } from "@trespass/shared/dashboard/types";
 import type { LocationStatus } from "@trespass/shared/locations/types";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { visibleLocationsWhere } from "../authz/predicates";
 import type { AppDb } from "../db/client";
-import { candidates, locations, photos } from "../db/schema";
+import { locations, photos } from "../db/schema";
 import { effectiveStatusExpr } from "../locations/status";
 import { listTrips } from "../trips/service";
 import { listFeed, yearReview } from "../visits/service";
@@ -52,7 +51,7 @@ export function getDashboard(db: AppDb, ctx: AuthCtx, now: Date = new Date()): D
       )
       .get()?.n ?? 0;
 
-  const out: Dashboard = {
+  return {
     locations: statusRows.reduce((sum, r) => sum + r.n, 0),
     statusCounts,
     unsortedPhotos,
@@ -60,10 +59,4 @@ export function getDashboard(db: AppDb, ctx: AuthCtx, now: Date = new Date()): D
     recentVisits: listFeed(db, ctx, { limit: DASHBOARD_RECENT_VISITS }).rows,
     openTrips: listTrips(db, ctx, { open: true }).slice(0, DASHBOARD_OPEN_TRIPS),
   };
-  if (can(ctx, "research")) {
-    out.researchInbox =
-      db.select({ n: count() }).from(candidates).where(eq(candidates.status, "inbox")).get()?.n ??
-      0;
-  }
-  return out;
 }

@@ -13,7 +13,6 @@ export const INSTANCE_NAME_MAX_LENGTH = 80;
 
 export type Settings = {
   instanceName: string;
-  researchBudgetCents: number;
   tileBudgetMb: number;
 };
 
@@ -24,7 +23,6 @@ function current(db: DbOrTx): Settings {
   const row = db.select().from(settings).where(eq(settings.id, 1)).get();
   return {
     instanceName: row?.instanceName ?? "Trespass",
-    researchBudgetCents: row?.researchBudgetCents ?? 0,
     tileBudgetMb: row?.tileBudgetMb ?? 10240,
   };
 }
@@ -49,15 +47,11 @@ function cleanNonNegativeInt(value: number, code: string, min = 0): number {
 export function updateSettings(db: AppDb, ctx: AuthCtx, input: SettingsInput): Settings {
   requireRole(ctx, "admin");
   const instanceName = cleanName(input.instanceName);
-  const researchBudgetCents = cleanNonNegativeInt(
-    input.researchBudgetCents,
-    "SETTINGS_BUDGET_INVALID",
-  );
   const tileBudgetMb = cleanNonNegativeInt(input.tileBudgetMb, "SETTINGS_TILE_BUDGET_INVALID", 1);
 
   return db.transaction((tx) => {
     const before = current(tx);
-    const after: Settings = { instanceName, researchBudgetCents, tileBudgetMb };
+    const after: Settings = { instanceName, tileBudgetMb };
     const diff = diffFields(before, after);
 
     tx.update(settings).set(after).where(eq(settings.id, 1)).run();

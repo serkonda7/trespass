@@ -46,7 +46,6 @@ loadMapLibs().catch(() => {
 const ACCENT = "#f08a3e";
 const INK = "#141311";
 const PAPER = "#f3ede2";
-const AREA = "#b7a8ef";
 
 /** Registers category icons as map images ("cat-<name>"): the UI's icons as 2x SVG data URLs. */
 async function addCategoryImages(m: MapInstance) {
@@ -72,21 +71,6 @@ async function addCategoryImages(m: MapInstance) {
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-/** A circle ring in degrees, for the research-area radius preview. */
-function circleRing(center: Point, radiusM: number): number[][] {
-  const ring: number[][] = [];
-  const latDelta = radiusM / 111_320;
-  const lonDelta = radiusM / (111_320 * Math.max(0.01, Math.cos((center.lat * Math.PI) / 180)));
-  for (let i = 0; i <= 48; i++) {
-    const a = (i / 48) * 2 * Math.PI;
-    ring.push([
-      clamp(center.lon + lonDelta * Math.cos(a), -180, 180),
-      clamp(center.lat + latDelta * Math.sin(a), -90, 90),
-    ]);
-  }
-  return ring;
-}
-
 const feature = (p: MapPoint) => ({
   type: "Feature" as const,
   geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
@@ -99,12 +83,8 @@ export function MapView(props: {
   /** When set, a click/long-press on the map picks a coordinate. */
   onPick?: (point: Point) => void;
   marker?: Point | null;
-  /** Circle to draw (e.g. the radius of a research area). */
-  circle?: { point: Point; radiusM: number } | null;
   /** Straight lines between consecutive points (trip route preview). */
   route?: readonly Point[] | null;
-  /** Outlines such as research search areas; rings in GeoJSON [lon, lat] order. */
-  polygons?: readonly (readonly (readonly [number, number])[])[] | null;
   /** Link target of a pin's popup (default: the location page). */
   pinHref?: (id: string) => string;
   /** Initial centre (and zoom) when nothing else positions the map. */
@@ -222,45 +202,6 @@ export function MapView(props: {
           "icon-ignore-placement": true,
         } as never,
       });
-      m.addSource("circle", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      m.addLayer({
-        id: "circle-fill",
-        type: "fill",
-        source: "circle",
-        paint: { "fill-color": ACCENT, "fill-opacity": 0.1 },
-      });
-      m.addLayer({
-        id: "circle-line",
-        type: "line",
-        source: "circle",
-        paint: { "line-color": ACCENT, "line-dasharray": [2, 2], "line-width": 1.5 },
-      });
-      m.addSource("areas", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      m.addLayer(
-        {
-          id: "areas-fill",
-          type: "fill",
-          source: "areas",
-          filter: ["==", ["geometry-type"], "Polygon"],
-          paint: { "fill-color": AREA, "fill-opacity": 0.12 },
-        },
-        "clusters",
-      );
-      m.addLayer(
-        {
-          id: "areas-line",
-          type: "line",
-          source: "areas",
-          paint: { "line-color": AREA, "line-width": 2 },
-        },
-        "clusters",
-      );
       m.addSource("route", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -376,27 +317,6 @@ export function MapView(props: {
   });
 
   createEffect(() => {
-    const circle = props.circle;
-    if (!ready() || !map) return;
-    const source = map.getSource("circle") as import("maplibre-gl").GeoJSONSource | undefined;
-    source?.setData({
-      type: "FeatureCollection",
-      features: circle
-        ? [
-            {
-              type: "Feature",
-              geometry: {
-                type: "Polygon",
-                coordinates: [circleRing(circle.point, circle.radiusM)],
-              },
-              properties: {},
-            },
-          ]
-        : [],
-    });
-  });
-
-  createEffect(() => {
     const route = props.route ?? [];
     if (!ready() || !map) return;
     const source = map.getSource("route") as import("maplibre-gl").GeoJSONSource | undefined;
@@ -412,30 +332,6 @@ export function MapView(props: {
               },
             ]
           : [],
-    });
-  });
-
-  createEffect(() => {
-    const polygons = props.polygons ?? [];
-    if (!ready() || !map) return;
-    const source = map.getSource("areas") as import("maplibre-gl").GeoJSONSource | undefined;
-    source?.setData({
-      type: "FeatureCollection",
-      features: polygons
-        .filter((ring) => ring.length >= 2)
-        .map((ring) => {
-          const coords = ring.map(([lon, lat]) => [lon, lat]);
-          const first = coords[0]!;
-          const last = coords[coords.length - 1]!;
-          const closed = coords.length >= 4 && first[0] === last[0] && first[1] === last[1];
-          return {
-            type: "Feature" as const,
-            geometry: closed
-              ? { type: "Polygon" as const, coordinates: [coords] }
-              : { type: "LineString" as const, coordinates: coords },
-            properties: {},
-          };
-        }),
     });
   });
 

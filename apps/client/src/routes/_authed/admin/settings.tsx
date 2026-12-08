@@ -29,7 +29,6 @@ function SettingsPage() {
         updateSettingsFn({
           data: {
             instanceName: String(data.get("instanceName") ?? ""),
-            researchBudgetCents: Number(data.get("researchBudgetCents") ?? 0),
             tileBudgetMb: Number(data.get("tileBudgetMb") ?? 10240),
           },
         }),
@@ -56,18 +55,6 @@ function SettingsPage() {
               maxLength={80}
               required
               value={settings.data?.instanceName ?? "Trespass"}
-            />
-          </div>
-          <div class="grid gap-2">
-            <Label for="settings-budget">{m.admin_settings_research_budget()}</Label>
-            <Input
-              id="settings-budget"
-              name="researchBudgetCents"
-              type="number"
-              min="0"
-              step="1"
-              required
-              value={settings.data?.researchBudgetCents ?? 0}
             />
           </div>
           <div class="grid gap-2">

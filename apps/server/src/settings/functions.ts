@@ -15,7 +15,6 @@ export const updateSettingsFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       instanceName: z.string().max(200),
-      researchBudgetCents: z.number().int().min(0),
       tileBudgetMb: z.number().int().min(1),
     }),
   )

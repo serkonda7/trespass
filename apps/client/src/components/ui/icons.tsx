@@ -43,7 +43,6 @@ import {
   IconSettings as TSettings,
   IconShare as TShare,
   IconShield as TShield,
-  IconTelescope as TTelescope,
   IconTicket as TTicket,
   IconTrain as TTrain,
   IconTrash as TTrash,
@@ -104,7 +103,6 @@ export const IconSearchOff = wrap(TSearchOff);
 export const IconSettings = wrap(TSettings);
 export const IconShare = wrap(TShare);
 export const IconShield = wrap(TShield);
-export const IconTelescope = wrap(TTelescope);
 export const IconTicket = wrap(TTicket);
 export const IconTrain = wrap(TTrain);
 export const IconTrash = wrap(TTrash);

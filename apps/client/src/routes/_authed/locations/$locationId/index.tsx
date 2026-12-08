@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/solid-router";
 import { deleteLocationFn, moveLocationFn } from "@trespass/server/locations/functions";
-import { startEnrichFn } from "@trespass/server/research/functions";
 import { can } from "@trespass/shared/app-actions";
 import {
   formatCoordinateInput,
@@ -44,7 +43,6 @@ import {
   IconPencil,
   IconRoute,
   IconShare,
-  IconTelescope,
   IconTrash,
 } from "~/components/ui/icons";
 import { Input, inputClass } from "~/components/ui/input";
@@ -265,21 +263,6 @@ function LocationView(props: {
               >
                 <IconRoute />
                 {m.trips_add_to()}
-              </Button>
-            </Show>
-            <Show when={can({ role: props.role }, "research")}>
-              <Button
-                variant="outline"
-                size="sm"
-                data-testid="start-research"
-                onClick={() =>
-                  void runAction(() => startEnrichFn({ data: { locationId: loc().id } }), {
-                    success: m.research_started(),
-                  })
-                }
-              >
-                <IconTelescope />
-                {m.research_start()}
               </Button>
             </Show>
             <div class="grid w-full auto-cols-fr grid-flow-col gap-2 empty:hidden sm:ml-auto sm:flex sm:w-auto">

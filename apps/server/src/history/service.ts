@@ -288,7 +288,7 @@ export function updateHistory(
   });
 }
 
-/** Turns a draft (e.g. a research fact) into an approved, searchable entry. */
+/** Turns a draft into an approved, searchable entry. */
 export function approveHistory(
   db: AppDb,
   ctx: AuthCtx,

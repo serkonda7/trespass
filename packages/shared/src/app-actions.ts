@@ -9,8 +9,6 @@ export const APP_ACTIONS = {
   createLocation: ["admin", "member"],
   createTrip: ["admin", "member"],
   ownEquipment: ["admin", "member"],
-  /** Run research jobs and review the inbox. */
-  research: ["admin"],
   manageTiles: ["admin"],
   manageSettings: ["admin"],
   /** Admins export everything; members their own and everything visible to them. */
