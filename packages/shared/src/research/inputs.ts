@@ -79,7 +79,7 @@ export const factEditSchema = z
 
 /**
  * One decision on an inbox candidate:
- *  - accept: new_location → creates a `researched` location; fact → approved
+ *  - accept: new_location → creates a `confirmed` location; fact → approved
  *    history entry; status_change → sets the location's status.
  *  - later: new_location only, creates an `idea` location ("Ort später prüfen").
  *  - merge: new_location only, its facts and sources go to `targetLocationId`.

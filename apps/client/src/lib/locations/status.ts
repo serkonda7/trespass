@@ -8,7 +8,7 @@ import { m } from "@trespass/shared/paraglide/messages";
 /** Every status, including derived `visited` (for badges, colours and filters). */
 export const STATUSES: readonly LocationStatus[] = [
   "idea",
-  "researched",
+  "confirmed",
   "visited",
   "sealed",
   "redeveloped",
@@ -22,7 +22,7 @@ export const EDITABLE_STATUSES: readonly StoredLocationStatus[] = STATUSES.filte
 
 const LABELS: Record<LocationStatus, () => string> = {
   idea: m.location_status_idea,
-  researched: m.location_status_researched,
+  confirmed: m.location_status_confirmed,
   visited: m.location_status_visited,
   sealed: m.location_status_sealed,
   redeveloped: m.location_status_redeveloped,
@@ -33,7 +33,7 @@ const LABELS: Record<LocationStatus, () => string> = {
 // orange app accent; all reach WCAG AA against the dark surfaces.
 const COLORS: Record<LocationStatus, string> = {
   idea: "#b7a8ef",
-  researched: "#6cb8e0",
+  confirmed: "#6cb8e0",
   visited: "#6fcf8e",
   sealed: "#ec8fb0",
   redeveloped: "#a3adb8",

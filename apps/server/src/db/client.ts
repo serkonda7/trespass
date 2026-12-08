@@ -29,14 +29,21 @@ export function openDatabase(path: string, opts: { snapshotBeforeMigrate?: boole
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const sqlite = new Database(path, { create: true, strict: true });
   sqlite.exec("PRAGMA journal_mode = WAL");
-  sqlite.exec("PRAGMA foreign_keys = ON");
   sqlite.exec("PRAGMA busy_timeout = 5000");
   sqlite.exec("PRAGMA synchronous = NORMAL");
   const db = drizzle({ client: sqlite, schema }) as AppDb;
 
   const folder = migrationsDir();
   if (opts.snapshotBeforeMigrate && path !== ":memory:") snapshotIfPending(sqlite, path, folder);
+  // Foreign keys stay OFF while migrating: table rebuilds (DROP + RENAME) would
+  // otherwise cascade-delete child rows, and `PRAGMA foreign_keys` inside the
+  // migrator's transaction is a no-op. Verify integrity before turning them on.
+  sqlite.exec("PRAGMA foreign_keys = OFF");
   migrate(db, { migrationsFolder: folder });
+  const violations = sqlite.query("PRAGMA foreign_key_check").all();
+  if (violations.length > 0)
+    throw new Error(`foreign key violations after migration: ${JSON.stringify(violations)}`);
+  sqlite.exec("PRAGMA foreign_keys = ON");
   return db;
 }
 
