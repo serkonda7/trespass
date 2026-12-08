@@ -3,7 +3,11 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/solid-ro
 import { deleteLocationFn, moveLocationFn } from "@trespass/server/locations/functions";
 import { startEnrichFn } from "@trespass/server/research/functions";
 import { can } from "@trespass/shared/app-actions";
-import { formatCoordinates, parseCoordinates } from "@trespass/shared/geo/parse-coords";
+import {
+  formatCoordinateInput,
+  formatCoordinates,
+  parseCoordinates,
+} from "@trespass/shared/geo/parse-coords";
 import { parseLocationsError } from "@trespass/shared/locations/errors";
 import type { SerializedLocation } from "@trespass/shared/locations/types";
 import { m } from "@trespass/shared/paraglide/messages";
@@ -118,7 +122,7 @@ function LocationView(props: {
   const [shareOpen, setShareOpen] = createSignal(false);
   const [moveOpen, setMoveOpen] = createSignal(false);
   const [tripOpen, setTripOpen] = createSignal(false);
-  const [coordText, setCoordText] = createSignal(formatCoordinates(loc().point));
+  const [coordText, setCoordText] = createSignal(formatCoordinateInput(loc().point));
   const [localTime, setLocalTime] = createSignal<string | null>(null);
   onMount(() => {
     const tick = () =>
@@ -456,11 +460,14 @@ function LocationView(props: {
               id="move-coords"
               class={inputClass}
               value={coordText()}
+              placeholder="32U 502603 5466378"
+              autocomplete="off"
+              spellcheck={false}
               onInput={(e) => setCoordText(e.currentTarget.value)}
             />
             <div class="h-64 overflow-hidden rounded-md border">
               <MapView
-                onPick={(p) => setCoordText(formatCoordinates(p))}
+                onPick={(p) => setCoordText(formatCoordinateInput(p))}
                 marker={point()}
                 label={m.location_pick_hint()}
                 class="size-full"

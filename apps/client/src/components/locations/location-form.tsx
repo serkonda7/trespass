@@ -2,7 +2,11 @@
 // same pure helper the server uses; nothing about visibility is decided here.
 import { createForm } from "@tanstack/solid-form";
 import { findCoordinateLikeText } from "@trespass/shared/geo/coord-leak";
-import { formatCoordinates, parseCoordinates } from "@trespass/shared/geo/parse-coords";
+import {
+  formatCoordinateInput,
+  formatCoordinates,
+  parseCoordinates,
+} from "@trespass/shared/geo/parse-coords";
 import type {
   CategoryRow,
   FriendsLevel,
@@ -62,7 +66,7 @@ export const valuesFromLocation = (loc: SerializedLocation): LocationFormValues 
   name: loc.name,
   categoryId: loc.categoryId,
   status: loc.storedStatus,
-  coordText: formatCoordinates(loc.point),
+  coordText: formatCoordinateInput(loc.point),
   visibility: loc.visibility,
   friendsLevel: loc.friendsLevel,
   description: loc.description ?? "",
@@ -138,7 +142,7 @@ export function LocationForm(props: {
   createEffect(() => {
     const pick = props.pick;
     if (!pick) return;
-    set("coordText", formatCoordinates(pick.point));
+    set("coordText", formatCoordinateInput(pick.point));
     notify();
   });
 
@@ -231,6 +235,9 @@ export function LocationForm(props: {
               name="coordinates"
               required
               aria-describedby="location-coords-info"
+              placeholder="32U 502603 5466378"
+              autocomplete="off"
+              spellcheck={false}
               value={values().coordText}
               aria-invalid={coordError()}
               onInput={(e) => {

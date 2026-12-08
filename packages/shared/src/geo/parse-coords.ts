@@ -1,6 +1,9 @@
-// Coordinate parsing (DESIGN §4): decimal (dot or comma), DMS, full plus codes
-// (decoded from the OLC spec). Short plus codes are rejected.
+// Coordinate notations. Input fields accept UTM only (`parseCoordinates`,
+// "32U 502603 5466378"); display and clipboard use decimal degrees
+// (`formatCoordinates`). Decimal, DMS and full plus codes are still recognised
+// by `findCoordinateSpans` for the free-text leak warning.
 import type { Point } from "./types";
+import { formatUtm, parseUtm, UTM_PATTERN } from "./utm";
 
 const LAT_MAX = 90;
 const LON_MAX = 180;
@@ -162,16 +165,17 @@ export function decodeOpenLocationCode(code: string): Point | null {
   return valid(lat + latPrecision / 2, lng + lngPrecision / 2);
 }
 
-/** Parses any supported coordinate notation, or null when it is not one. */
+/** Parses the coordinate input notation (UTM), or null when it is not one. */
 export function parseCoordinates(input: string): Point | null {
   if (typeof input !== "string") return null;
   const s = input.trim();
   if (!s || s.length > 200) return null;
-  if (s.includes("+")) return decodeOpenLocationCode(s);
+  return parseUtm(s);
+}
 
-  const point = dmsPoint(dmsParts(s));
-  if (point) return point;
-  return parseDecimalPair(s);
+/** Formats a point for a coordinate input field (UTM; empty outside UTM). */
+export function formatCoordinateInput(point: Point): string {
+  return formatUtm(point) ?? "";
 }
 
 /** Always formats with a decimal POINT and five decimals, even in German UI. */
@@ -183,7 +187,7 @@ export type CoordinateSpan = {
   start: number;
   end: number;
   text: string;
-  kind: "decimal" | "dms" | "plus";
+  kind: "decimal" | "dms" | "plus" | "utm";
 };
 
 /**
@@ -216,6 +220,11 @@ export function findCoordinateSpans(text: string): CoordinateSpan[] {
   for (const m of text.matchAll(plusCode)) {
     if (decodeOpenLocationCode(m[0])) {
       out.push({ start: m.index, end: m.index + m[0].length, text: m[0], kind: "plus" });
+    }
+  }
+  for (const m of text.matchAll(UTM_PATTERN)) {
+    if (parseUtm(m[0])) {
+      out.push({ start: m.index, end: m.index + m[0].length, text: m[0], kind: "utm" });
     }
   }
   return out.sort((a, b) => a.start - b.start || b.end - a.end);

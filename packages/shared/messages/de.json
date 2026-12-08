@@ -226,7 +226,7 @@
   "location_field_category": "Kategorie",
   "location_field_status": "Status",
   "location_field_coordinates": "Koordinaten",
-  "location_coordinates_hint": "Dezimalgrad (51.12345, 7.12345), Grad/Min/Sek (51°07'24\"N 7°07'24\"E) oder Plus Code – oder auf die Karte klicken.",
+  "location_coordinates_hint": "UTM mit Zone und Breitenband, Ostwert, Nordwert (z. B. 32U 502603 5466378) – oder auf die Karte klicken.",
   "location_coordinates_parsed": "Erkannt: {coords}",
   "location_coordinates_error": "Koordinaten konnten nicht gelesen werden.",
   "location_field_visibility": "Sichtbarkeit",
