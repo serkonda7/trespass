@@ -29,7 +29,7 @@
     "map-assets": "bun run --cwd apps/client map-assets",
     "db:generate": "bun run --cwd apps/server db:generate",
     "restore-test": "bash deploy/restore-test.sh",
-    "check-dns": "bash deploy/check-dns.sh"
+    "check-tailnet": "bash deploy/check-tailnet.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

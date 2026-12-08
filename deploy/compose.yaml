@@ -1,5 +1,8 @@
 # Trespass production stack. Run from /opt/trespass/deploy.
 # Nothing here publishes a host port: Caddy lives in the Tailscale netns.
+# No public domain: the app runs at the node's MagicDNS name (DOMAIN in .env).
+# Shares a 1 GB / 1 vCPU VPS with Hausmeister: every service has a mem_limit so
+# a photo or tile job swaps instead of starving the other stack.
 name: trespass
 
 services:
@@ -11,26 +14,27 @@ services:
       TS_STATE_DIR: /var/lib/tailscale
       TS_USERSPACE: "false" # kernel TUN (needs /dev/net/tun)
       TS_EXTRA_ARGS: --advertise-tags=tag:trespass
-    volumes: ["./ts-state:/var/lib/tailscale"]
+      TS_SOCKET: /var/run/tailscale/tailscaled.sock # shared with Caddy for the HTTPS certificate
+    volumes:
+      - ./ts-state:/var/lib/tailscale
+      - ts_socket:/var/run/tailscale
     devices: ["/dev/net/tun:/dev/net/tun"]
     cap_add: [NET_ADMIN, NET_RAW]
-    mem_limit: 128m
+    mem_limit: 96m
     restart: unless-stopped
 
   caddy:
-    build: ./caddy
-    image: trespass-caddy:2.11.9
+    image: caddy:2.11.9
     network_mode: service:tailscale # listens on the tailnet only
     environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
-      DESEC_TOKEN: ${DESEC_TOKEN:?set DESEC_TOKEN in .env}
-      ACME_CA: ${ACME_CA:-https://acme-staging-v02.api.letsencrypt.org/directory}
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env (trespass.<tailnet>.ts.net)}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ts_socket:/var/run/tailscale # tailscaled's LocalAPI: certificates for *.ts.net
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [tailscale, app]
-    mem_limit: 256m
+    mem_limit: 96m
     restart: unless-stopped
 
   app:
@@ -52,7 +56,7 @@ services:
       PMTILES_BIN: ${PMTILES_BIN:-pmtiles}
       TILES_BUILD_URL: ${TILES_BUILD_URL:-}
     volumes: ["./data:/data"]
-    mem_limit: 512m
+    mem_limit: 384m
     restart: unless-stopped
 
   # Separate worker process: claims jobs from the shared jobs table.
@@ -74,7 +78,7 @@ services:
       TILES_BUILD_URL: ${TILES_BUILD_URL:-}
     volumes: ["./data:/data"]
     depends_on: [app] # the app migrates the database at startup
-    mem_limit: 768m
+    mem_limit: 512m # sharp (photo derivatives) and pmtiles extracts; spills to swap
     restart: unless-stopped
 
   litestream:
@@ -85,7 +89,7 @@ services:
       - ./litestream.yml:/etc/litestream.yml:ro
     env_file: .env.backup
     depends_on: [app]
-    mem_limit: 128m
+    mem_limit: 96m
     restart: unless-stopped
 
   # One-shot: `docker compose run --rm restic <args>` (used by backup-uploads.sh)
@@ -100,6 +104,7 @@ services:
     mem_limit: 256m
 
 volumes:
+  ts_socket: {}
   caddy_data: {}
   caddy_config: {}
   restic_cache: {}

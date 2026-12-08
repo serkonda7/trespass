@@ -7,7 +7,8 @@ cd "$(dirname "$0")"
 T=$(mktemp -d /tmp/trespass-restore.XXXXXX); NAME=trespass-restore-$$
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; docker run --rm -v "$T":/t alpine rm -rf /t/db /t/uploads >/dev/null 2>&1 || true; rm -rf "$T"; }
 trap cleanup EXIT
-# Prefer the exact image the live app container runs.
+# Prefer the exact image the live app container runs (no JSON scraping: compose
+# versions differ in key order/shape, and stale containers can expose <none>).
 CID=$(docker compose ps -q app 2>/dev/null | head -1)
 IMG=${CID:+$(docker inspect --format '{{.Config.Image}}' "$CID" 2>/dev/null)}
 if [[ -z "$IMG" ]]; then
@@ -22,9 +23,7 @@ echo "app image: $IMG"
 
 # Row count of a table in $DATABASE_PATH (read-only), run with `bun -e` inside a
 # container. /health does not report counts (it is public), so count directly.
-# TODO: locations and photos arrive in the MVP; until then the missing table
-# counts as 0 so this script already passes on the Stage 1 schema.
-count_js() { echo "import {Database} from \"bun:sqlite\"; const d=new Database(process.env.DATABASE_PATH,{readonly:true}); const t=d.query(\"select count(*) n from sqlite_master where type='table' and name='$1'\").get().n; console.log(t?d.query(\"select count(*) n from $1\").get().n:0)"; }
+count_js() { echo "import {Database} from \"bun:sqlite\"; const d=new Database(process.env.DATABASE_PATH,{readonly:true}); console.log(d.query(\"select count(*) n from $1\").get().n)"; }
 
 # Live counts (read-only) to compare against.
 LIVE=$(docker compose exec -T app bun -e "$(count_js boots)")
@@ -44,7 +43,9 @@ REST_FILES=$(find "$T/uploads" -type f | wc -l)
 echo "uploads: live $LIVE_FILES files, restored $REST_FILES files"
 
 echo "== throwaway app"
-docker run -d --name "$NAME" --network none -e DATABASE_PATH=/data/db/app.sqlite \
+# Throwaway secret: the app refuses to start in production without one. The
+# memory cap keeps the extra app within the 1 GB host's swap headroom.
+docker run -d --name "$NAME" --network none --memory 384m -e DATABASE_PATH=/data/db/app.sqlite \
   -e BETTER_AUTH_SECRET="restore-test-$(head -c 24 /dev/urandom | base64)" \
   -v "$T/db:/data/db" "$IMG" >/dev/null
 for i in $(seq 1 20); do

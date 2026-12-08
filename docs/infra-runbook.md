@@ -1,117 +1,134 @@
-# Phase 0 runbook: infrastructure
+# Infrastructure runbook
 
-**Goal**: "Hallo" page + MapLibre map at `https://lp.example.de` — real
-certificate, Tailscale only (me + shared friends, not on Hausmeister), tested
-backups.
+Result: `https://trespass.<tailnet>.ts.net` with a trusted certificate, reachable only over Tailscale (me + friends the node is shared with, not the family), with tested backups. It runs next to [Hausmeister](https://github.com/serkonda7/hausmeister) on the same VPS (1 vCPU, 1 GB RAM).
 
-- **Requires** Hausmeister Phase 0 on the same VPS (deSEC account, Docker, ufw,
-  host Tailscale SSH). Shared steps link to its runbook.
-- 🧑 = manual step.
-- `deploy/` is ported from Hausmeister; step 0 lists the changes.
+Same model as Hausmeister: no public domain and no public DNS record. The name comes from Tailscale's **MagicDNS** and resolves only on tailnet devices; the certificate is a Let's Encrypt certificate that the Tailscale sidecar obtains for the `*.ts.net` name. Trespass has its **own** sidecar (node `trespass`), Caddy, backups and B2 bucket; only the host and the tailnet are shared.
+
+**Requires** Hausmeister's runbook done on this VPS (§1–6 there: Docker, ufw, swap, MagicDNS + HTTPS certificates, host Tailscale SSH as `hausmeister-host`). Steps that are identical link there. 🧑 = manual step in a web UI.
 
 ---
 
-## 0. Port the deploy files (before any step below)
+## 1. Tailscale 🧑
 
-Copy Hausmeister's `deploy/` and change:
+MagicDNS and HTTPS certificates are already on (Hausmeister §1.3). The tailnet DNS name is part of the URL and of every passkey; don't rename it.
 
-| File | Change |
-| --- | --- |
-| `compose.yaml` | `name: trespass`; tailscale `hostname: trespass`, `--advertise-tags=tag:trespass`; add the `worker` service (same image, `bun run worker`, same `./data`); `mem_limit` on every service |
-| `Caddyfile` | `request_body max_size 110MB` (photos); everything else stays as it is |
-| `litestream.yml`, `.env.backup.example` | New bucket name |
-| `.env.example` | `DOMAIN=lp.example.de`; add `VAPID_*`, `SMTP_URL`, `NTFY_URL`, `HEALTHCHECK_URL` |
-| `host/desec-setup.sh` | Make the token name a parameter (`trespass-caddy-acme`) |
-| `check-dns.sh` | Make the test record name a parameter |
-| `host/install-timers.sh`, `backup-uploads.sh`, `restore-test.sh` | Unit names `trespass-*`; backup at **04:15**, restore test on the 2nd of the month at 05:00; the restore test compares location and photo counts; path `/opt/trespass` |
-| `host/bootstrap.sh` | **Not needed**, the host is already set up |
-| `host/tailscale-policy.hujson` | Keep **one** policy file for the tailnet, in the Hausmeister repo or a separate infra repo, with the `tag:trespass` owner, grants and tests |
+1. _Access controls_: the tailnet has **one** policy file, `deploy/host/tailscale-policy.hujson` in the Hausmeister repo. Add Trespass there, replace the example logins, paste, save. The tests must pass.
+   ```jsonc
+   "groups": {
+     // ... group:family as before
+     "group:urbex": ["you@example.org"], // tailnet members who use Trespass
+   },
+   "tagOwners": {
+     // ... tag:hausmeister as before
+     "tag:trespass": ["autogroup:admin"],
+   },
+   "grants": [
+     // ... Hausmeister's grants as before
+     // Trespass: HTTPS (+HTTP/3) only, for urbex members and friends the node is shared with.
+     // autogroup:shared only reaches nodes actually shared with that person (sharing is per node).
+     { "src": ["group:urbex"], "dst": ["tag:trespass"], "ip": ["tcp:443", "udp:443"] },
+     { "src": ["autogroup:shared"], "dst": ["tag:trespass"], "ip": ["tcp:443", "udp:443"] },
+   ],
+   "tests": [
+     // ... Hausmeister's tests as before
+     { "src": "you@example.org", "accept": ["tag:trespass:443"], "deny": ["tag:trespass:22"] },
+     { "src": "parent2@example.org", "deny": ["tag:trespass:443"] }, // family without urbex
+   ],
+   ```
+2. _Settings → Keys → Generate auth key_: **not** reusable, **pre-approved**, tag `tag:trespass`, expiry 1 day. Needed in step 3.
+3. _Machines_: if an old node already holds the name `trespass`, delete it, or the sidecar becomes `trespass-1`.
 
-## 1. Zone `lp.example.de` at deSEC + restricted token (~5 min)
+## 2. VPS
 
-Same as Hausmeister PHASE0 §1, in the **existing** deSEC account:
+1. Over Tailscale SSH (`ssh admin@hausmeister-host`), check the room left next to Hausmeister:
+   ```sh
+   free -h; cat /proc/swaps; nproc; df -h /opt
+   docker stats --no-stream            # Hausmeister's current use
+   ```
+   - **Swap**: the 2 GB `/swapfile` must be active (Hausmeister's `bootstrap.sh` created it; if not: `sudo bash /opt/hausmeister/deploy/host/ensure-swap.sh`). Without it the image build gets OOM-killed and `docker compose build` looks hung.
+   - **Disk**: year-one photos + tiles (world z0–6 plus the regions, measured in §6) + two app images and their build caches. If tight, put `data/uploads` and `data/tiles` on an extra volume.
+2. Clone the code:
+   ```sh
+   sudo install -d -o admin -g admin /opt/trespass
+   git clone https://github.com/serkonda7/trespass.git /opt/trespass
+   ```
 
-```sh
-deploy/host/desec-setup.sh lp.example.de --token
-```
+### Memory on a 1 GB host
 
-Store it in the password manager as "trespass DESEC_TOKEN" (separate from
-Hausmeister's).
+Both stacks run side by side; Trespass caps every container (`mem_limit` in `deploy/compose.yaml`) so that a photo or tile job pushes its own container into swap rather than starving Hausmeister:
 
-## 2. Delegate the subdomain at Strato 🧑
+| Service | `mem_limit` | Peaks |
+| --- | --- | --- |
+| tailscale, caddy, litestream | 96m each | — |
+| app | 384m | uploads (up to 110 MB per request) |
+| worker | 512m | sharp photo derivatives, `pmtiles extract` |
+| restic (nightly, one-shot) | 256m | `check --read-data-subset` |
 
-Same as Hausmeister PHASE0 §2, for `lp`: _Domainverwaltung → example.de → Subdomains →
-`lp` → DNS server_ `ns1.desec.io`, `ns2.desec.org`. Don't touch `sub` or `example.de`.
+Builds are the real peak (bun install, vite build). Rules:
 
-## 3. Verify
+- Never build both projects at the same time (`./host/update.sh` here and in `/opt/hausmeister`).
+- The Dockerfile already bounds bun's parallel downloads, caches tarballs across builds and runs the production install after the vite build, not in parallel with it.
+- 1 vCPU: a full build takes several minutes; the running apps stay up but slow down meanwhile.
 
-```sh
-cd deploy && printf 'DOMAIN=lp.example.de\nDESEC_TOKEN=%s\n' 'the-token' > .env
-./check-dns.sh --write-test
-```
+## 3. Object storage and stack
 
-All green except A (step 7). Re-run Hausmeister's `check-dns.sh` too.
-
-## 4. Tailscale 🧑
-
-1. _Access controls_: add `tag:trespass` to `tagOwners` and the grants and tests
-   for the tailnet. Save; the tests must pass.
-2. _Keys_: a **non-reusable**, pre-approved auth key, tag `tag:trespass`, expiring in 1 day.
-
-## 5. VPS check 🧑
-
-Check room for a second stack:
-
-```sh
-free -h; df -h /opt; nproc
-docker stats --no-stream            # Hausmeister's current use
-```
-
-- < 4 GB RAM → upgrade the Strato plan.
-- Disk < year-one photos + ~10 GB tiles → add a volume for `data/uploads`.
-- Optional: `mem_limit` on Hausmeister's containers.
-
-Copy the repo:
-
-```sh
-sudo install -d -o admin -g admin /opt/trespass
-rsync -a --exclude node_modules --exclude .output ./ admin@<vps>:/opt/trespass/
-```
-
-## 6. Object storage + start the stack 🧑
-
-1. B2: **new private bucket** (e.g. `example-trespass`, encryption on, hidden
-   files expire after 30 days) + a key for this bucket only. Never reuse
-   Hausmeister's.
-2. On the VPS:
+1. 🧑 Backblaze B2: a **new private** bucket (e.g. `example-trespass`, encryption on, lifecycle "Keep prior versions … **30** days", as Hausmeister §3.1). Never reuse Hausmeister's bucket.
+2. 🧑 _Application Keys_: a read/write key for **this bucket only**. keyID → `S3_ACCESS_KEY_ID`, applicationKey → `S3_SECRET_ACCESS_KEY`.
+3. VPS, as admin:
    ```sh
    cd /opt/trespass/deploy
    cp .env.example .env && cp .env.backup.example .env.backup && chmod 600 .env .env.backup
-   # fill in: DESEC_TOKEN, TS_AUTHKEY / S3_*, RESTIC_PASSWORD (new: openssl rand -base64 32)
+   sed -i "s|^AUTH_SECRET=.*|AUTH_SECRET=$(openssl rand -base64 48)|" .env
+   sed -i "s|^RESTIC_PASSWORD=.*|RESTIC_PASSWORD=$(openssl rand -base64 32)|" .env.backup
+   nano .env          # DOMAIN=trespass.<tailnet DNS name>, TS_AUTHKEY
+   nano .env.backup   # S3_* (leave RESTIC_REPOSITORY and AWS_* as they are)
    mkdir -p data/db data/uploads data/tiles data/cache ts-state && sudo chown -R 1000:1000 data
-   docker compose up -d --build
-   docker compose exec tailscale tailscale ip -4      # → 100.a.b.c
+   docker compose --progress plain build app   # app and worker share this image
+   docker compose up -d
    ```
-3. Remove `TS_AUTHKEY` from `.env`.
-4. Both sidecars up and separate: `docker compose -p hausmeister ps`,
-   `docker compose -p trespass ps`; the tailnet shows two nodes with
-   different IPs.
+   Store `AUTH_SECRET` and `RESTIC_PASSWORD` in your password manager, separately from Hausmeister's.
+4. Remove `TS_AUTHKEY` from `.env` (the identity now lives in `ts-state/`):
+   ```sh
+   sed -i 's|^TS_AUTHKEY=.*|TS_AUTHKEY=|' .env
+   ```
+5. First admin: README → First admin (`docker compose logs app | grep bootstrap`).
 
-## 7. Point the domain at the tailnet IP
+## 4. Check name and certificate
+
+VPS, in `/opt/trespass/deploy`:
 
 ```sh
-deploy/host/desec-setup.sh lp.example.de --a 100.a.b.c
-./check-dns.sh                        # all green
+./check-tailnet.sh
 ```
 
-## 8. TLS: staging → production
+It must be all green. It reads the node's MagicDNS name from the sidecar, checks that MagicDNS and HTTPS certificates are on and that `DOMAIN` matches, then fetches `/health` through Caddy with certificate verification. The first request can take up to a minute while Tailscale obtains the certificate; renewal is automatic. If `DOMAIN` was wrong, fix it in `.env` and run `docker compose up -d`. Run Hausmeister's `./check-tailnet.sh` too: both sidecars must be up as two nodes with different 100.x addresses.
 
-As Hausmeister PHASE0 §8 with `lp.example.de`. Switch to production `ACME_CA`;
-check the lock on a phone.
+On a phone with Tailscale on, `https://trespass.<tailnet>.ts.net` shows the sign-in page with a valid lock. With Tailscale off it must not load (the name doesn't even resolve).
 
-## 9. Runtime checks (in the production image)
+Friends who get the node shared into their own tailnet need MagicDNS on in their tailnet (Android: _Tailscale → Settings → Use Tailscale DNS_ on); the name stays `trespass.<your tailnet>.ts.net`. Certificate names are published in the Certificate Transparency logs, so the name becomes publicly known (not reachable).
 
-Run once by hand, then add to CI:
+## 5. Backups and restore test
+
+VPS, in `/opt/trespass/deploy`:
+
+```sh
+sudo host/install-timers.sh               # nightly restic 04:15, restore test on the 2nd
+sudo systemctl start trespass-backup      # first run creates the restic repo
+./restore-test.sh                         # must end with "RESTORE TEST OK"
+systemctl list-timers 'hausmeister-*' 'trespass-*'
+```
+
+The timers are staggered against Hausmeister's (03:30 / the 1st) so the two backup and restore runs never share the 1 GB.
+
+Store `.env`, `.env.backup` and a copy of `ts-state/` in your password manager or an encrypted backup. `ts-state/` holds the node identity and with it the name: if it is lost, the sidecar must be re-added with a new auth key and the old node deleted first (step 1.3), or the URL changes and every passkey with it.
+
+**B2 free tier**: the Class C cap (2,500/day) is per account, and both stacks' Litestream count against it. `deploy/litestream.yml` uses Hausmeister's wide intervals (sync 15m, compaction 5m/1h/24h, L0 checks hourly). After a day, check _Caps & Alerts → Class C → Today_; if the two together come near 2,500, raise `sync-interval` (e.g. `30m`) in one or both.
+
+## 6. Smoke tests (once)
+
+### Runtime checks
+
+In the production image:
 
 ```sh
 docker compose exec app bun -e '<checks>'
@@ -126,44 +143,57 @@ docker compose exec app bun -e '<checks>'
 | `pmtiles` CLI present in the worker image | required |
 | Offline time-zone lookup for (35.68, 139.69) → `Asia/Tokyo` | required |
 
-## 10. Tile smoke test
+### Tiles
 
 1. Note the newest Protomaps daily build date.
-2. Worker container: extract **world z0–6**, note the size.
-3. Extract **two 20 × 20 km boxes at z7–15** (urban, rural). Sizes set the
-   default `tile_budget_mb`.
+2. Worker container: extract **world z0–6**, note the size and `docker stats` of the worker meanwhile.
+3. Extract **two 20 × 20 km boxes at z7–15** (urban, rural). Sizes set the default `tile_budget_mb`.
 4. Load all three into `data/tiles/tiles.sqlite`.
-5. "Hallo" page renders `/tiles/{z}/{x}/{y}.mvt` with self-hosted glyphs and
-   sprites. Dev tools: **no third-party requests**.
+5. The map renders `/tiles/{z}/{x}/{y}.mvt` with self-hosted glyphs and sprites. Dev tools: **no third-party requests**.
 
-## 11. Backups + restore test
-
-```sh
-sudo deploy/host/install-timers.sh        # trespass-backup 04:15, trespass-restore-test monthly
-sudo systemctl start trespass-backup
-./restore-test.sh                         # must end with "RESTORE TEST OK"
-systemctl list-timers 'hausmeister-*' 'trespass-*'
-```
-
-Store `.env`, `.env.backup` and `ts-state/` in the password manager.
-
-## 12. Isolation test 🧑
+### Isolation
 
 1. Share node `trespass` with one friend (_Machines → trespass → Share_).
-2. Friend: `lp` loads, `sub` **does not**.
-3. Family (`group:family`): `sub` loads, `lp` **does not**.
+2. Friend: `trespass.<tailnet>.ts.net` loads, `hausmeister.<tailnet>.ts.net` **does not**.
+3. Family (`group:family`, not in `group:urbex`): Hausmeister loads, Trespass **does not**.
 4. Outside: `nmap -Pn <VPS public IP>` shows nothing open.
 5. Record the share list; review quarterly.
 
 ---
 
+## 7. Updates
+
+`/opt/trespass` is a git checkout: the dev machine pushes, the VPS pulls. On the VPS, in `/opt/trespass/deploy`:
+
+```sh
+./host/update.sh
+```
+
+It refuses a dirty tree, pulls the current branch fast-forward only, rebuilds the app image (app and worker), recreates the stack and ends with `./check-tailnet.sh`. Migrations run at startup and write `data/db/app.sqlite.pre-migrate-<time>.bak` first (README → Roll back). It warns when no swap is active. Don't run it while Hausmeister's `update.sh` is building.
+
+**Roll back**: README → Roll back.
+
+If the directory was filled with rsync rather than cloned, convert it once. Ignored files (`.env`, `.env.backup`, `data/`, `ts-state/`) stay in place:
+
+```sh
+cd /opt/trespass
+git init -b main
+git remote add origin https://github.com/serkonda7/trespass.git
+git fetch --depth=1 origin main
+git reset --hard FETCH_HEAD
+git branch -u origin/main
+git clean -nd        # review; then `git clean -fd` drops files the copy left behind
+```
+
+---
+
 ## Done when
 
-- [ ] `check-dns.sh --write-test` is all green for `lp.example.de`, and Hausmeister's checks are still green
-- [ ] `https://lp.example.de` shows "Hallo" + a map with a trusted certificate, from tailnet devices only
-- [ ] The isolation test (step 12) passes in all four directions
-- [ ] The runtime checks (step 9) are recorded
-- [ ] Tile sizes are measured and `tile_budget_mb` is decided
-- [ ] Litestream is replicating to the **new** bucket; `restore-test.sh` passes; both projects' timers are listed
-- [ ] Every container in the trespass stack has a `mem_limit`; the host has ≥ 4 GB RAM
-- [ ] Secrets are stored in the password manager, separately from Hausmeister's
+- [ ] `./check-tailnet.sh` is all green here, and Hausmeister's is still green
+- [ ] `https://trespass.<tailnet>.ts.net` shows the sign-in page and, after login, the map with a trusted certificate, from tailnet devices only
+- [ ] The isolation test (§6) passes in all directions
+- [ ] The runtime checks (§6) are recorded; tile sizes are measured and `tile_budget_mb` is decided
+- [ ] `docker compose logs litestream` replicates to the **new** bucket without errors
+- [ ] `./restore-test.sh` passes; `systemctl list-timers 'hausmeister-*' 'trespass-*'` lists all four timers
+- [ ] `free -h` after a day of use: both stacks idle with swap mostly unused
+- [ ] Secrets are in the password manager, separately from Hausmeister's

@@ -1,12 +1,17 @@
 # App + worker image, built on the VPS by compose (`build: ..`).
 FROM oven/bun:1.4.5 AS build
 WORKDIR /app
+# Small VPS / slow link: don't open a registry connection storm during install,
+# and keep downloaded tarballs across builds even when the lockfile changes.
+ENV BUN_CONFIG_MAX_HTTP_REQUESTS=8 \
+    BUN_INSTALL_CACHE_DIR=/root/.bun/install/cache
 # Workspace manifests first, so the install layer survives source edits.
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/client/package.json apps/client/
 COPY apps/server/package.json apps/server/
 COPY packages/shared/package.json packages/shared/
-RUN bun install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.bun/install/cache,id=trespass-bun-install \
+    bun install --frozen-lockfile
 COPY . .
 # Self-hosted glyphs/sprites and MapLibre's CSP worker (apps/client/public/map/ is gitignored).
 RUN bun run map-assets
@@ -16,17 +21,16 @@ RUN bun run build
 # Production-only install: the runtime needs the web bundle's externals and the
 # worker's server/shared dependencies, but none of the build/test tools. A separate
 # stage keeps `build`'s dev install (turbo, vite, Paraglide compiler) intact.
-FROM oven/bun:1.4.5 AS deps
-WORKDIR /app
-# Workspace manifests first, so the install layer survives source edits.
-COPY package.json bun.lock bunfig.toml ./
-COPY apps/client/package.json apps/client/
-COPY apps/server/package.json apps/server/
-COPY packages/shared/package.json packages/shared/
+# It starts FROM build so BuildKit runs it after the vite build instead of in
+# parallel (two installs next to a vite build don't fit in 1 GB); the shared
+# cache mount makes it an offline reinstall.
+FROM build AS deps
 # --production skips every workspace's devDependencies but still creates the
 # @trespass/* links with the hoisted linker (bunfig.toml); all three workspaces
 # are installed so the web bundle's externals resolve alongside the worker's.
-RUN bun install --frozen-lockfile --production
+RUN --mount=type=cache,target=/root/.bun/install/cache,id=trespass-bun-install \
+    rm -rf node_modules apps/*/node_modules packages/*/node_modules \
+ && bun install --frozen-lockfile --production
 
 FROM oven/bun:1.4.5-slim
 # go-pmtiles CLI for the worker. Pinned release; the tarball's
