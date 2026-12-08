@@ -55,7 +55,7 @@ services:
     mem_limit: 512m
     restart: unless-stopped
 
-  # Separate worker process: claims jobs from the shared jobs table (DESIGN §10).
+  # Separate worker process: claims jobs from the shared jobs table.
   worker:
     build: ..
     image: trespass-app:${APP_VERSION:-dev}

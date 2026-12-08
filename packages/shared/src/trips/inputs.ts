@@ -1,4 +1,4 @@
-// Zod inputs for trips, stops, people and the packing list (DESIGN §5.5).
+// Zod inputs for trips, stops, people and the packing list.
 import { z } from "zod";
 import { idSchema } from "../locations/inputs";
 import { isoDay } from "../visits/inputs";
@@ -6,17 +6,17 @@ import { isoDay } from "../visits/inputs";
 export const TRIP_STATUSES = ["planned", "active", "done", "cancelled"] as const;
 export type TripStatus = (typeof TRIP_STATUSES)[number];
 export const MAX_STOPS = 50;
-export const MAX_TRIP_PEOPLE = 20;
-export const TRIP_TEXT_MAX = 20_000;
+const MAX_TRIP_PEOPLE = 20;
+const TRIP_TEXT_MAX = 20_000;
 
-export const tripPersonSchema = z.union([
+const tripPersonSchema = z.union([
   z.object({ userId: idSchema }),
   z.object({ name: z.string().trim().min(1).max(80) }),
 ]);
 export type TripPersonInput = z.input<typeof tripPersonSchema>;
 
 /** An app user, or someone outside the app with an e-mail address or ntfy topic. */
-export const emergencyContactSchema = z.union([
+const emergencyContactSchema = z.union([
   z.object({ userId: idSchema }),
   z
     .object({

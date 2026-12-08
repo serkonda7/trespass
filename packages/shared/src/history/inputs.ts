@@ -1,23 +1,23 @@
-// Zod inputs for history entries and their sources (DESIGN §5.4). Shared by
+// Zod inputs for history entries and their sources. Shared by
 // the forms and the service (which parses again).
 import { z } from "zod";
 import { idSchema } from "../locations/inputs";
 import { isoDay } from "../visits/inputs";
 
-export const HISTORY_TEXT_MAX = 5000;
-export const MAX_SOURCES = 20;
+const HISTORY_TEXT_MAX = 5000;
+const MAX_SOURCES = 20;
 
 export const HISTORY_PRECISIONS = ["day", "month", "year", "decade", "circa"] as const;
 export type HistoryPrecision = (typeof HISTORY_PRECISIONS)[number];
-export const historyPrecisionSchema = z.enum(HISTORY_PRECISIONS);
-export const historyStatusSchema = z.enum(["draft", "approved"]);
+const historyPrecisionSchema = z.enum(HISTORY_PRECISIONS);
+const historyStatusSchema = z.enum(["draft", "approved"]);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const YEAR = /^\d{4}$/;
 
 /** True when `value` has exactly the ISO parts the precision needs. */
-export function isHistoryDate(value: string, precision: HistoryPrecision): boolean {
+function isHistoryDate(value: string, precision: HistoryPrecision): boolean {
   if (precision === "day") return DAY.test(value) && isoDay.safeParse(value).success;
   if (precision === "month") return MONTH.test(value);
   return YEAR.test(value) && value !== "0000";
@@ -30,7 +30,7 @@ export function normalizeHistoryDate(value: string, precision: HistoryPrecision)
 }
 
 /** Only http(s) URLs; nothing else is ever sent to archive.org or linked. */
-export const sourceUrlSchema = z
+const sourceUrlSchema = z
   .string()
   .trim()
   .max(2000)
@@ -43,7 +43,7 @@ export const sourceUrlSchema = z
     }
   }, "SOURCE_URL_INVALID");
 
-export const sourceInput = z.object({
+const sourceInput = z.object({
   /** Present when an existing source is kept (its archive copy stays). */
   id: idSchema.optional(),
   url: sourceUrlSchema,

@@ -1,4 +1,4 @@
-// Name normalization helpers for duplicate detection (DESIGN §4). Simple and
+// Name normalization helpers for duplicate detection. Simple and
 // deterministic: normalized substring match or a trigram Jaccard of >= 0.5.
 import { normalizeSearchText } from "../normalize";
 
@@ -10,7 +10,7 @@ function trigrams(value: string): Set<string> {
 }
 
 /** Jaccard similarity over character trigrams, in [0, 1]. */
-export function trigramJaccard(a: string, b: string): number {
+function trigramJaccard(a: string, b: string): number {
   const left = trigrams(normalizeSearchText(a));
   const right = trigrams(normalizeSearchText(b));
   if (left.size === 0 && right.size === 0) return 1;

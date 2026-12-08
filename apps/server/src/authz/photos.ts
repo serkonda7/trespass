@@ -1,4 +1,4 @@
-// The ONLY place for photo permissions (DESIGN §3.3, §5.3). Visibility is SQL.
+// The ONLY place for photo permissions. Visibility is SQL.
 // Uploaders keep their photos when the location becomes invisible; unsorted
 // photos are uploader/admin only.
 
@@ -70,7 +70,7 @@ export function photoVisitVisibleWhere(ctx: AuthCtx, table: PhotosTableLike = ph
 const isAdmin = (ctx: AuthCtx) => ctx.role === "admin";
 const isUploader = (ctx: AuthCtx, photo: { uploaderId: string }) => photo.uploaderId === ctx.userId;
 
-/** Originals are private to the uploader and admins (DESIGN §3.4 rule 6). */
+/** Originals are private to the uploader and admins. */
 export const canSeePhotoOriginal = (ctx: AuthCtx, photo: { uploaderId: string }): boolean =>
   isAdmin(ctx) || isUploader(ctx, photo);
 

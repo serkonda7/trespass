@@ -1,4 +1,4 @@
-// Threaded comments (DESIGN §5.4). Visible exactly when the target is
+// Threaded comments. Visible exactly when the target is
 // (authz/comments.ts). Sanitized Markdown, no embeds. Soft delete keeps the
 // row for replies. Audits record ids only.
 import type { AuthCtx } from "@trespass/shared/authz/ctx";

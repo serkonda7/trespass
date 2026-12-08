@@ -2,7 +2,7 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { workspaceRoot } from "./paths";
 
-// Server configuration (DESIGN §8.2). Read once, validated with Zod.
+// Server configuration. Read once, validated with Zod.
 // Dev gets sensible defaults; production refuses to start without a real secret.
 
 const DEV_SECRET = "dev-only-insecure-secret-change-me-0123456789";
@@ -61,10 +61,7 @@ export type Env = Omit<
  * Pure parser, exported for tests. Throws on invalid configuration. `root` is
  * where the default data paths live (the repo root, see workspaceRoot()).
  */
-export function parseEnv(
-  source: Record<string, string | undefined>,
-  root: string = workspaceRoot(),
-): Env {
+function parseEnv(source: Record<string, string | undefined>, root: string = workspaceRoot()): Env {
   const parsed = schema.safeParse(source);
   if (!parsed.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);

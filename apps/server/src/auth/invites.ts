@@ -1,4 +1,4 @@
-// Invites: the only way to create accounts (DESIGN §3.5). Only the token's
+// Invites: the only way to create accounts. Only the token's
 // SHA-256 is stored (link shown once). Accept = one transaction whose
 // conditional UPDATE makes single use and expiry atomic.
 import type { AuthCtx, Role } from "@trespass/shared/authz/ctx";
@@ -9,34 +9,34 @@ import { invites, users } from "../db/schema";
 import { HttpError, requireRole } from "./context";
 import { insertPreparedUser, prepareUser } from "./users";
 
-export const INVITE_DEFAULT_DAYS = 7;
+const INVITE_DEFAULT_DAYS = 7;
 export const INVITE_MAX_DAYS = 30;
 /** Bootstrap invites (first admin) are short-lived. */
-export const BOOTSTRAP_INVITE_HOURS = 24;
+const BOOTSTRAP_INVITE_HOURS = 24;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The single error for unknown, used, expired and revoked tokens. */
-export class InviteInvalidError extends Error {
+class InviteInvalidError extends Error {
   readonly code = "INVITE_INVALID";
   constructor() {
     super("INVITE_INVALID");
   }
 }
 
-export function generateInviteToken(): string {
+function generateInviteToken(): string {
   return Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 }
 
-export function hashInviteToken(token: string): string {
+function hashInviteToken(token: string): string {
   return new Bun.CryptoHasher("sha256").update(token).digest("hex");
 }
 
-export function inviteUrl(origin: string, token: string): string {
+function inviteUrl(origin: string, token: string): string {
   return `${origin}/invite/${token}`;
 }
 
 /** Inserts an invite row and returns the one-time token. No role check (internal). */
-export function insertInvite(
+function insertInvite(
   db: AppDb,
   opts: { role: Role; expiresAt: Date; createdBy: string | null; now?: Date },
 ): { id: string; token: string; expiresAt: Date } {
@@ -85,7 +85,7 @@ export function createInvite(
   return { id, role: input.role, expiresAt, url: inviteUrl(origin, token) };
 }
 
-export type PendingInvite = {
+type PendingInvite = {
   id: string;
   role: Role;
   createdAt: Date;
@@ -146,7 +146,7 @@ export function inviteStatus(db: AppDb, token: string, now = new Date()): { role
   return row ?? null;
 }
 
-export type AcceptInviteInput = {
+type AcceptInviteInput = {
   token: string;
   username: string;
   displayName: string;
@@ -191,7 +191,7 @@ export async function acceptInvite(db: AppDb, input: AcceptInviteInput, now = ()
 }
 
 /** While no user exists: replace unused bootstrap invites with a fresh admin invite and return its link; else null. */
-export function ensureBootstrapInvite(db: AppDb, origin: string, now = new Date()): string | null {
+function ensureBootstrapInvite(db: AppDb, origin: string, now = new Date()): string | null {
   const anyUser = db.select({ id: users.id }).from(users).limit(1).get();
   if (anyUser) return null;
   // Earlier bootstrap/CLI invites (created_by NULL) can no longer be shown; drop them.

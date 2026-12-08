@@ -28,7 +28,6 @@ import {
   loadLocationForCtx,
   locationLevels,
   photoLocationVisibleWhere,
-  photosAtLeastWhere,
   photoVisitVisibleWhere,
   visibleLocationsWhere,
   visiblePhotoIdsWhere,
@@ -38,8 +37,9 @@ import {
 import type { Level } from "../authz/levels";
 import type { AppDb, DbOrTx } from "../db/client";
 import { locations, photos, users, visits } from "../db/schema";
+import { AppError } from "../errors";
 import { kickJobWorker } from "../jobs/worker";
-import { PhotoError, photoForbidden, photoNotFound } from "./errors";
+import { photoForbidden, photoNotFound } from "./errors";
 import { enqueueBlobGc } from "./gc";
 
 const asDb = (db: DbOrTx) => db as unknown as AppDb;
@@ -60,7 +60,7 @@ type PhotoRow = {
 
 function parse<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
   const r = schema.safeParse(input);
-  if (!r.success) throw new PhotoError(422, "PHOTO_BAD_REQUEST");
+  if (!r.success) throw new AppError(422, "PHOTO_BAD_REQUEST");
   return r.data;
 }
 
@@ -279,11 +279,6 @@ export function listPhotos(db: AppDb, ctx: AuthCtx, raw: unknown): PhotoList {
   };
 }
 
-export function getPhoto(db: AppDb, ctx: AuthCtx, raw: unknown): SerializedPhoto {
-  const { id } = parse(photoIdInput, raw);
-  return serialize(db, ctx, requireRow(db, ctx, id));
-}
-
 /** DTO plus the storage fields the export needs for the file itself. */
 export type PhotoExportRow = {
   dto: SerializedPhoto;
@@ -295,7 +290,7 @@ export type PhotoExportRow = {
 
 /**
  * All photos visible to ctx, paged by id. DTOs come from the same serializer
- * as getPhoto/listPhotos (no GPS or original URL below the allowed level);
+ * as listPhotos (no GPS or original URL below the allowed level);
  * visibility is ANDed into the SQL query, never filtered in JS.
  */
 export async function* photoPagesForExport(
@@ -425,7 +420,7 @@ export function deletePhoto(db: AppDb, ctx: AuthCtx, raw: unknown): { ok: true }
     if (!canDeletePhoto(ctx, row.photo, levelOf(tx, ctx, row))) throw photoForbidden();
     tx.delete(photos).where(eq(photos.id, id)).run();
     // No FK on cover_photo_id (it would make the Drizzle table types cyclic);
-    // clear it here when the deleted photo was a cover (DESIGN §4).
+    // clear it here when the deleted photo was a cover.
     tx.update(locations).set({ coverPhotoId: null }).where(eq(locations.coverPhotoId, id)).run();
     recordEvent(tx, {
       actorId: ctx.userId,
@@ -492,12 +487,12 @@ export function reorderPhotos(db: AppDb, ctx: AuthCtx, raw: unknown): PhotoList 
       if (!visit) throw photoNotFound();
       where.push(eq(photos.visitId, visit.id));
     }
-    if (!input.locationId && !input.visitId) throw new PhotoError(422, "PHOTO_BAD_REQUEST");
+    if (!input.locationId && !input.visitId) throw new AppError(422, "PHOTO_BAD_REQUEST");
     const rows = selectRows(tx, ctx, where);
     const ids = new Set(rows.map((r) => r.photo.id));
     const wanted = new Set(input.order);
     if (wanted.size !== input.order.length || input.order.some((id) => !ids.has(id)))
-      throw new PhotoError(422, "PHOTO_ORDER_INVALID");
+      throw new AppError(422, "PHOTO_ORDER_INVALID");
     for (const r of rows.filter((r) => wanted.has(r.photo.id))) {
       if (!canEditPhoto(ctx, r.photo, levelOf(tx, ctx, r))) throw photoForbidden();
     }
@@ -512,20 +507,4 @@ export function reorderPhotos(db: AppDb, ctx: AuthCtx, raw: unknown): PhotoList 
       ...(input.locationId ? { level } : {}),
     };
   });
-}
-
-/** Whether a location has any photo the caller can see (cover fallback). */
-export function hasVisibleLocationPhotos(db: AppDb, ctx: AuthCtx, locationId: string): boolean {
-  return !!db
-    .select({ id: photos.id })
-    .from(photos)
-    .where(
-      and(
-        eq(photos.locationId, locationId),
-        photosAtLeastWhere(ctx, "view"),
-        visiblePhotosWhere(ctx, photos),
-      ),
-    )
-    .limit(1)
-    .get();
 }

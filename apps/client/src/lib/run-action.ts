@@ -2,7 +2,7 @@ import { errorText, goToLogin, isSignedOutError } from "@trespass/shared/error-t
 import { showToast } from "~/components/ui/toast";
 
 /** German text for any error a server function can throw (codes in error-text.ts). */
-export function actionErrorText(err: unknown): string {
+function actionErrorText(err: unknown): string {
   return errorText(err);
 }
 

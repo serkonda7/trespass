@@ -1,4 +1,4 @@
-// Personal equipment and packing templates (DESIGN §5.5). Everything here is
+// Personal equipment and packing templates. Everything here is
 // private to its owner: every query is scoped to ctx.userId in SQL, and a
 // foreign or missing id is the same 404. Guests own no equipment (§3.5).
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
@@ -27,7 +27,7 @@ import { appInvalid, appNotFound, parseAppInput } from "../errors";
 const notFound = () => appNotFound("EQUIPMENT_NOT_FOUND");
 const templateNotFound = () => appNotFound("TEMPLATE_NOT_FOUND");
 
-export const serializeEquipment = (r: EquipmentRow): SerializedEquipment => ({
+const serializeEquipment = (r: EquipmentRow): SerializedEquipment => ({
   id: r.id,
   name: r.name,
   category: r.category,
@@ -48,7 +48,7 @@ function ownEquipment(db: DbOrTx, ownerId: string): EquipmentRow[] {
 }
 
 /** The caller's own equipment rows among `ids`; any foreign or unknown id is a 422. */
-export function requireOwnEquipment(db: DbOrTx, ownerId: string, ids: readonly string[]) {
+function requireOwnEquipment(db: DbOrTx, ownerId: string, ids: readonly string[]) {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
   const rows = db
@@ -216,7 +216,7 @@ export function deleteTemplate(db: AppDb, ctx: AuthCtx, id: string): void {
   });
 }
 
-/** The four suggested templates (DESIGN §5.5), created once and only when none exist. */
+/** The four suggested templates, created once and only when none exist. */
 export function createDefaultTemplates(db: AppDb, ctx: AuthCtx): { created: number } {
   requireCan(ctx, "ownEquipment");
   return db.transaction((tx) => {

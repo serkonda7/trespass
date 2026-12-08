@@ -21,7 +21,6 @@ import {
   deleteLocation,
   findDuplicates,
   getLocation,
-  listLocationGrants,
   listLocations,
   listPrincipals,
   moveLocation,
@@ -60,12 +59,6 @@ export const setLocationVisibilityFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(setVisibilityInput)
   .handler(({ context: { ctx }, data }) => setVisibility(getDb(), ctx, data));
-
-/** Manage. GrantRow[]. */
-export const listLocationGrantsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator(locationIdInput)
-  .handler(({ context: { ctx }, data }) => listLocationGrants(getDb(), ctx, data.id));
 
 /** Manage. Adds or changes a grant; returns GrantRow[]. */
 export const setLocationGrantFn = createServerFn({ method: "POST" })

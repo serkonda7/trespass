@@ -1,6 +1,6 @@
 // What the export page needs: the caller's scope with a size estimate, the
 // running export's progress, and a reservation for the download (registry.ts).
-// Guests get 404 like every other export path (DESIGN §3.5).
+// Guests get 404 like every other export path.
 
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import type { ExportInfo } from "@trespass/shared/export/types";
@@ -17,7 +17,7 @@ import { locations, photos, visits } from "../db/schema";
 import type { ExportRegistry } from "./registry";
 
 /** Throws a coded error the page maps to German (EXPORT_BUSY / EXPORT_LIMIT). */
-export class ExportError extends HttpError {
+class ExportError extends HttpError {
   constructor(code: "EXPORT_BUSY" | "EXPORT_LIMIT") {
     super(429, code);
     this.name = "ExportError";

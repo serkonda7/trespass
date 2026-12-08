@@ -5,7 +5,7 @@
 const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
 
 /** One path segment from free text; `fallback` when nothing is left. */
-export function safeSegment(text: string | null | undefined, fallback: string, max = 60): string {
+function safeSegment(text: string | null | undefined, fallback: string, max = 60): string {
   let s = (text ?? "")
     .normalize("NFC")
     // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point

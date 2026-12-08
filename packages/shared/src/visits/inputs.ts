@@ -2,14 +2,14 @@
 import { z } from "zod";
 import { idSchema } from "../locations/inputs";
 
-export const JOURNAL_MAX = 20_000;
-export const HAZARD_MAX = 60;
-export const MAX_PEOPLE = 20;
+const JOURNAL_MAX = 20_000;
+const HAZARD_MAX = 60;
+const MAX_PEOPLE = 20;
 
-export const accessSchema = z.enum(["open", "difficult", "sealed"]);
-export const conditionSchema = z.enum(["good", "fair", "poor", "collapsing"]);
+const accessSchema = z.enum(["open", "difficult", "sealed"]);
+const conditionSchema = z.enum(["good", "fair", "poor", "collapsing"]);
 
-export const conditionsSchema = z.object({
+const conditionsSchema = z.object({
   access: accessSchema.optional(),
   securitySeen: z.boolean().optional(),
   condition: conditionSchema.optional(),
@@ -26,7 +26,7 @@ export const isoDay = z
   }, "DATE_INVALID");
 
 /** Exactly one of `userId` or a free `name`. */
-export const visitPersonSchema = z.union([
+const visitPersonSchema = z.union([
   z.object({ userId: idSchema }),
   z.object({ name: z.string().trim().min(1).max(80) }),
 ]);

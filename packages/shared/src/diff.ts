@@ -1,4 +1,4 @@
-export type FieldDiff = Record<string, { from: unknown; to: unknown }>;
+type FieldDiff = Record<string, { from: unknown; to: unknown }>;
 
 function isEmpty(value: unknown): boolean {
   return value === null || value === undefined;

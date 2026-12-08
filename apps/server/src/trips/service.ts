@@ -1,4 +1,4 @@
-// Trips (DESIGN §5.5). Visibility from authz/trips.ts. A trip never widens
+// Trips. Visibility from authz/trips.ts. A trip never widens
 // access: stops load with visibleLocationsWhere and serialize at the viewer's level.
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import type { LocationStatus } from "@trespass/shared/locations/types";
@@ -62,7 +62,7 @@ const forbidden = () => appForbidden("TRIP_FORBIDDEN");
 // --- Loading ------------------------------------------------------------------------
 
 /** One visible trip, or 404. */
-export function requireTrip(db: DbOrTx, ctx: AuthCtx, id: string): Trip {
+function requireTrip(db: DbOrTx, ctx: AuthCtx, id: string): Trip {
   const row = db
     .select()
     .from(trips)
@@ -510,25 +510,6 @@ export function addTripStop(
       diff: { tripId: trip.id, stops: ids.length + 1 },
     });
     return { added: true };
-  });
-}
-
-export function removeTripStop(
-  db: AppDb,
-  ctx: AuthCtx,
-  raw: { tripId: string; locationId: string },
-): void {
-  db.transaction((tx) => {
-    const trip = requireEditableTrip(tx, ctx, raw.tripId);
-    requireVisibleLocations(tx, ctx, [raw.locationId]);
-    const next = allStopIds(tx, trip.id).filter((id) => id !== raw.locationId);
-    writeStops(tx, trip.id, next);
-    recordEvent(tx, {
-      actorId: ctx.userId,
-      entityId: trip.id,
-      action: "trip.stops",
-      diff: { tripId: trip.id, stops: next.length },
-    });
   });
 }
 

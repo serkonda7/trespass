@@ -1,11 +1,11 @@
 # Trespass
 
 Private log of abandoned places: map, journal, photos, history and trip
-planning. Design: [DESIGN.md](DESIGN.md).
+planning.
 
 ## Status
 
-- **MVP** (DESIGN §12): passkey login, invites, roles, groups; locations with
+- **MVP**: passkey login, invites, roles, groups; locations with
   grants; self-hosted map tiles; visits and journal; photos; search; ZIP export.
 - **v1.1**: history with archive.org sources, comments, equipment and packing
   templates, trips with route preview.

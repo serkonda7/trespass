@@ -1,4 +1,4 @@
-// Authorization: the one module every location feature goes through (DESIGN §3).
+// Authorization: the one module every location feature goes through.
 
 export type { AuthCtx, Role } from "@trespass/shared/authz/ctx";
 export {

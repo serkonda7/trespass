@@ -1,4 +1,4 @@
-// Tile jobs (DESIGN §7.2), registered in ../jobs/handlers.ts and run by the
+// Tile jobs, registered in ../jobs/handlers.ts and run by the
 // standalone worker only. Every handler is idempotent and watches `signal`.
 // Logs carry region ids, never coordinates or location ids.
 import { eq } from "drizzle-orm";
@@ -12,7 +12,6 @@ import { getSettings } from "../settings/service";
 import { tilesFileSize } from "./file-size";
 import { DELETE_JOB, ENSURE_JOB, EXTRACT_JOB, PRUNE_JOB, REFRESH_JOB, WORLD_JOB } from "./kinds";
 import { createPmTilesExtractor } from "./pmtiles-extractor";
-import type { Rng } from "./regions";
 import {
   deleteExclusiveRegionTiles,
   ensureTileRegion,
@@ -25,8 +24,8 @@ import {
   regionToRefresh,
   tilesEnabled,
 } from "./service";
-import type { TileEntry, TileExtractor } from "./types";
-import { BATCH_SIZE, openTileWriter, type TileWriter } from "./writer";
+import type { TileEntry } from "./types";
+import { BATCH_SIZE, openTileWriter } from "./writer";
 
 export {
   DELETE_JOB,
@@ -37,16 +36,6 @@ export {
   WORLD_JOB,
 } from "./kinds";
 
-export type TileJobDeps = {
-  extractor?: TileExtractor;
-  openWriter?: (path: string) => TileWriter;
-  tilesPath?: () => string;
-  enabled?: () => boolean;
-  now?: () => Date;
-  rng?: Rng;
-  log?: (msg: string) => void;
-};
-
 const ensurePayload = z.object({ locationId: z.string().min(1) });
 const extractPayload = z.object({
   regionId: z.string().min(1),
@@ -55,19 +44,17 @@ const extractPayload = z.object({
 });
 const idPayload = z.object({ regionId: z.string().min(1) });
 
-export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
-  const extractor = deps.extractor ?? createPmTilesExtractor();
-  const openWriter = deps.openWriter ?? openTileWriter;
-  const tilesPath = deps.tilesPath ?? (() => getEnv().TILES_PATH);
-  const enabled = deps.enabled ?? tilesEnabled;
-  const now = deps.now ?? (() => new Date());
-  const log = deps.log ?? ((msg: string) => console.log(`[tiles] ${msg}`));
+export function addTileJobs(registry: JobRegistry) {
+  const extractor = createPmTilesExtractor();
+  const tilesPath = () => getEnv().TILES_PATH;
+  const now = () => new Date();
+  const log = (msg: string) => console.log(`[tiles] ${msg}`);
 
   addJobHandler(
     registry,
     ENSURE_JOB,
     (payload, { db }) => {
-      if (!enabled()) return;
+      if (!tilesEnabled()) return;
       const { locationId } = ensurePayload.parse(payload);
       // Exact point, loaded server-side and never logged or serialized (§3.4).
       const point = db
@@ -76,7 +63,7 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
         .where(eq(locations.id, locationId))
         .get();
       if (!point) return; // the location was deleted before the job ran
-      const result = db.transaction((tx) => ensureTileRegion(tx, point, { rng: deps.rng }));
+      const result = db.transaction((tx) => ensureTileRegion(tx, point));
       if (result) log(`${result.regionId} queued for extraction`);
     },
     { maxAttempts: 3, backoffBaseMs: 10_000 },
@@ -86,7 +73,7 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
     registry,
     EXTRACT_JOB,
     async (payload, { db, signal }) => {
-      if (!enabled()) return;
+      if (!tilesEnabled()) return;
       const { regionId, mergedIds = [], force = false } = extractPayload.parse(payload);
       const region = db.select().from(tileRegions).where(eq(tileRegions.id, regionId)).get();
       if (!region) return;
@@ -98,7 +85,7 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
         .where(eq(tileRegions.id, regionId))
         .run();
       const path = tilesPath();
-      const writer = openWriter(path);
+      const writer = openTileWriter(path);
       try {
         if (signal?.aborted) throw new Error("aborted");
         const estimate = region.bytes ?? estimateRegionBytes(db, regionBbox(region));
@@ -187,7 +174,7 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
     registry,
     WORLD_JOB,
     (_payload, { db }) => {
-      if (!enabled()) return;
+      if (!tilesEnabled()) return;
       const id = db.transaction((tx) => ensureWorldRegion(tx, now()));
       if (id) log(`${id} (world) queued for extraction`);
     },
@@ -198,7 +185,7 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
     registry,
     PRUNE_JOB,
     (_payload, { db, signal }) => {
-      if (!enabled()) return;
+      if (!tilesEnabled()) return;
       const result = db.transaction((tx) => pruneEmptyRegions(tx, now()));
       if (result.emptied.length || result.cleared.length) {
         log(
@@ -207,7 +194,7 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
       }
       if (result.expired.length === 0) return;
       const remaining = loadTileRegions(db);
-      const writer = openWriter(tilesPath());
+      const writer = openTileWriter(tilesPath());
       try {
         for (const region of result.expired) {
           if (signal?.aborted) return;
@@ -225,7 +212,7 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
     registry,
     REFRESH_JOB,
     (_payload, { db }) => {
-      if (!enabled() || hasPendingJob(db, EXTRACT_JOB)) return;
+      if (!tilesEnabled() || hasPendingJob(db, EXTRACT_JOB)) return;
       const stale = regionToRefresh(db, now());
       if (!stale) return;
       // One at a time: the next daily run picks the next stale region.
@@ -239,14 +226,14 @@ export function addTileJobs(registry: JobRegistry, deps: TileJobDeps = {}) {
     registry,
     DELETE_JOB,
     (payload, { db, signal }) => {
-      if (!enabled()) return;
+      if (!tilesEnabled()) return;
       const { regionId } = idPayload.parse(payload);
       const region = db.select().from(tileRegions).where(eq(tileRegions.id, regionId)).get();
       if (!region) return;
       db.delete(tileRegions).where(eq(tileRegions.id, regionId)).run();
       if (signal?.aborted) return;
       const others = loadTileRegions(db);
-      const writer = openWriter(tilesPath());
+      const writer = openTileWriter(tilesPath());
       try {
         const n = deleteExclusiveRegionTiles(writer, region, others);
         log(`${regionId} deleted (${n} tiles)`);

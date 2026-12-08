@@ -1,4 +1,4 @@
-// Status labels and pin colours (DESIGN §2, §5.1). The German text lives in
+// Status labels and pin colours. The German text lives in
 // the Paraglide catalog; the colours are the single map used by pins, lists and
 // badges so a status always looks the same everywhere.
 

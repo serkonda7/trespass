@@ -1,10 +1,10 @@
-// Strict CSP for HTML pages (DESIGN §8.4). Production only (Vite HMR injects
+// Strict CSP for HTML pages. Production only (Vite HMR injects
 // unnonced code). Scripts need the request nonce (shared/csp-nonce.ts) or 'self';
 // no 'unsafe-inline'/'unsafe-eval'. /files/:id keeps its own stricter policy
 // (photos/serve.ts). Uploader previews need img-src blob:.
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export function buildCsp(nonce: string): string {
+function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,

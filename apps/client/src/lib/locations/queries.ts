@@ -2,15 +2,13 @@
 // never called directly from components except through runAction for writes.
 import { queryOptions } from "@tanstack/solid-query";
 import {
-  findDuplicatesFn,
   getLocationFn,
   listCategoriesFn,
-  listLocationGrantsFn,
   listLocationsFn,
   listPrincipalsFn,
 } from "@trespass/server/locations/functions";
 import { searchLocationsFn } from "@trespass/server/search/functions";
-import type { FindDuplicatesInput, ListLocationsInput } from "@trespass/shared/locations/inputs";
+import type { ListLocationsInput } from "@trespass/shared/locations/inputs";
 
 export const locationQuery = (id: string) =>
   queryOptions({
@@ -47,16 +45,4 @@ export const principalsQuery = () =>
     queryKey: ["locations", "principals"],
     queryFn: () => listPrincipalsFn(),
     staleTime: 5 * 60_000,
-  });
-
-export const locationGrantsQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["locations", "grants", id],
-    queryFn: () => listLocationGrantsFn({ data: { id } }),
-  });
-
-export const duplicatesQuery = (input: FindDuplicatesInput) =>
-  queryOptions({
-    queryKey: ["locations", "duplicates", input],
-    queryFn: () => findDuplicatesFn({ data: input }),
   });

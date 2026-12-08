@@ -1,4 +1,4 @@
-// Read-only access to the MBTiles SQLite file (DESIGN §7.1). The web process
+// Read-only access to the MBTiles SQLite file. The web process
 // never writes tiles: only the worker/image build creates the file. The handle
 // is opened lazily so a file that appears later (first region download) is
 // picked up without a restart, and a missing file simply yields no tile (204).
@@ -8,27 +8,12 @@ import { getEnv } from "../env";
 
 export type TileReader = { path: string; db: Database | null };
 
-export function createTileReader(path: string): TileReader {
-  return { path, db: null };
-}
-
-export function closeTileReader(reader: TileReader): void {
-  reader.db?.close();
-  reader.db = null;
-}
-
 /** A single reader per process, resolved from TILES_PATH on first use. */
 let appReader: TileReader | undefined;
 
 export function getAppTileReader(): TileReader {
-  appReader ??= createTileReader(getEnv().TILES_PATH);
+  appReader ??= { path: getEnv().TILES_PATH, db: null };
   return appReader;
-}
-
-/** For tests that change TILES_PATH between cases. */
-export function resetAppTileReader(): void {
-  if (appReader) closeTileReader(appReader);
-  appReader = undefined;
 }
 
 /** Raw tile bytes or null. A broken MBTiles file counts as missing, never a 500. */

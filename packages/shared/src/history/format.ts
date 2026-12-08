@@ -1,4 +1,4 @@
-// German display of history dates (DESIGN §5.4). Pure, used by UI and export.
+// German display of history dates. Pure, used by UI and export.
 import { m } from "../paraglide/messages";
 import type { HistoryPrecision } from "./inputs";
 

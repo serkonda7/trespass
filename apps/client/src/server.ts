@@ -28,7 +28,7 @@ function withSecurityHeaders(response: Response, nonce?: string): Response {
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "same-origin");
   h.set("X-Frame-Options", "DENY");
-  // DESIGN §8.4: HSTS without includeSubDomains/preload.
+  // HSTS without includeSubDomains/preload.
   if (env.ORIGIN.startsWith("https://")) h.set("Strict-Transport-Security", "max-age=31536000");
   if (nonce) applyCsp(h, nonce);
   return res;

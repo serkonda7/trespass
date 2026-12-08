@@ -1,6 +1,6 @@
-// The ONLY place that decides who may see or write comments (DESIGN §3.3,
-// §5.4). A comment inherits the visibility of its target (location, visit or
-// photo) through the target's own SQL predicate. Guests read but never write.
+// The ONLY place that decides who may see or write comments.
+// A comment inherits the visibility of its target (location, visit or photo)
+// through the target's own SQL predicate. Guests read but never write.
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import { eq, or, type SQL, sql } from "drizzle-orm";
 import { comments, locations, photos, visits } from "../db/schema";

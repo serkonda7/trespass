@@ -13,7 +13,6 @@ import { cn } from "~/lib/cn";
  */
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
-export const SelectHiddenSelect = SelectPrimitive.HiddenSelect;
 
 /** Kobalte's own label: it wires `aria-labelledby` to the trigger (a plain `<label for>` cannot). */
 export function SelectLabel(props: { class?: string; children?: JSX.Element }) {

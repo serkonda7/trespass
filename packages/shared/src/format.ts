@@ -44,7 +44,7 @@ export function formatIsoDay(day: string): string {
   return formatDate(`${day}T12:00:00Z`);
 }
 
-/** The calendar date in an IANA time zone as 'YYYY-MM-DD' (DESIGN §5.7). */
+/** The calendar date in an IANA time zone as 'YYYY-MM-DD'. */
 export function todayInTz(tz: string, now: Date | string | number = new Date()): string {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
@@ -104,7 +104,7 @@ export function addDays(day: string, days: number): string {
   return at.toISOString().slice(0, 10);
 }
 
-/** UTC offset of a zone at a moment, e.g. "UTC+9" / "UTC+2" (DESIGN §5.7). */
+/** UTC offset of a zone at a moment, e.g. "UTC+9" / "UTC+2". */
 export function tzOffsetLabel(tz: string, now: Date | string | number = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: tz,
@@ -129,55 +129,4 @@ export function browserTimeZone(): string | null {
 
 export function formatNumber(n: number, maximumFractionDigits = 2): string {
   return new Intl.NumberFormat("de-DE", { maximumFractionDigits }).format(n);
-}
-
-export function formatCents(cents: number, currency = "EUR"): string {
-  return new Intl.NumberFormat("de-DE", { style: "currency", currency }).format(cents / 100);
-}
-
-const DECIMAL_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
-
-/**
- * Validates the input and returns a plain numeric string (with "." as the
- * decimal separator) that the number and cents parsers can both consume.
- */
-function normalizeDecimalString(input: string): string | null {
-  const cleaned = input.replace(/\s/g, "");
-  if (cleaned === "") return null;
-
-  let normalized: string;
-  if (cleaned.includes(",")) {
-    // Comma is the decimal separator; dots are thousands separators.
-    if ((cleaned.match(/,/g) ?? []).length !== 1) return null;
-    normalized = cleaned.replace(/\./g, "").replace(",", ".");
-  } else {
-    // Without a comma, a single dot is the decimal separator.
-    normalized = cleaned;
-  }
-
-  return DECIMAL_PATTERN.test(normalized) ? normalized : null;
-}
-
-export function parseDecimalDe(input: string): number | null {
-  const normalized = normalizeDecimalString(input);
-  if (normalized === null) return null;
-  const value = Number(normalized);
-  return Number.isFinite(value) ? value : null;
-}
-
-export function parseEuroToCents(input: string): number | null {
-  const normalized = normalizeDecimalString(input.replace(/€/g, ""));
-  if (normalized === null) return null;
-
-  const negative = normalized.startsWith("-");
-  const unsigned = normalized.replace(/^[+-]/, "");
-  const [integerPart = "", fractionPart = ""] = unsigned.split(".");
-  // Pad so the third fractional digit is always present for half-up rounding,
-  // avoiding floating-point artifacts such as 1.005 * 100 === 100.49999...
-  const digits = fractionPart.padEnd(3, "0");
-  const wholeCents = (integerPart === "" ? 0 : Number(integerPart)) * 100;
-  const cents = Number(digits.slice(0, 2));
-  const roundUp = Number(digits[2]) >= 5 ? 1 : 0;
-  const result = wholeCents + cents + roundUp;
-  return Number.isFinite(result) ? (negative ? -result : result) : null;
 }

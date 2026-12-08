@@ -9,12 +9,12 @@ import * as schema from "./schema";
 
 export type AppDb = BunSQLiteDatabase<typeof schema> & { $client: Database };
 /** The `tx` handed to `db.transaction((tx) => …)`. */
-export type AppTx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
+type AppTx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 /** Functions that work both standalone and inside a caller's transaction take this. */
 export type DbOrTx = AppDb | AppTx;
 
 /** apps/server/drizzle below the repo root; `import.meta.dir` only as fallback (unusable when bundled). */
-export function migrationsDir(): string {
+function migrationsDir(): string {
   if (process.env.MIGRATIONS_DIR) return resolve(process.env.MIGRATIONS_DIR);
   const fromRoot = join(workspaceRoot(), "apps", "server", "drizzle");
   if (existsSync(join(fromRoot, "meta", "_journal.json")) || !import.meta.dir) return fromRoot;
@@ -25,7 +25,7 @@ export function migrationsDir(): string {
  * Opens a SQLite database with the app's pragmas and applies all pending
  * migrations. `path` may be ":memory:".
  */
-export function openDatabase(path: string, opts: { snapshotBeforeMigrate?: boolean } = {}): AppDb {
+function openDatabase(path: string, opts: { snapshotBeforeMigrate?: boolean } = {}): AppDb {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const sqlite = new Database(path, { create: true, strict: true });
   sqlite.exec("PRAGMA journal_mode = WAL");
@@ -48,11 +48,11 @@ export function openDatabase(path: string, opts: { snapshotBeforeMigrate?: boole
 }
 
 /** How many pre-migration snapshots `snapshotIfPending` keeps per database. */
-export const KEEP_SNAPSHOTS = 3;
+const KEEP_SNAPSHOTS = 3;
 
 /**
  * Before migrating an existing DB, snapshot it to `<db>.pre-migrate-<ISO>.bak`
- * (newest KEEP_SNAPSHOTS kept; local only, not replicated). DESIGN §8.6.
+ * (newest KEEP_SNAPSHOTS kept; local only, not replicated).
  */
 function snapshotIfPending(sqlite: Database, path: string, folder: string) {
   const journal = JSON.parse(readFileSync(join(folder, "meta", "_journal.json"), "utf8")) as {
@@ -79,7 +79,7 @@ function snapshotIfPending(sqlite: Database, path: string, folder: string) {
  * Deletes all but the newest `keep` pre-migration snapshots of `path`
  * (the ISO timestamp in the name sorts chronologically). Returns the removed paths.
  */
-export function pruneSnapshots(path: string, keep: number): string[] {
+function pruneSnapshots(path: string, keep: number): string[] {
   const dir = dirname(path);
   const prefix = `${basename(path)}.pre-migrate-`;
   const snaps = readdirSync(dir)
@@ -118,7 +118,7 @@ export function closeDb(): boolean {
 }
 
 /** PASSIVE checkpoint + `close(true)` (plain close() defers while cached statements live). */
-export function closeDatabase(db: AppDb) {
+function closeDatabase(db: AppDb) {
   try {
     db.$client.exec("PRAGMA wal_checkpoint(PASSIVE)");
   } finally {

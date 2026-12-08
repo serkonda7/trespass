@@ -5,7 +5,7 @@ import type { ListPhotosInput } from "@trespass/shared/photos/inputs";
 import type { SerializedPhoto } from "@trespass/shared/photos/types";
 import { type Accessor, createMemo } from "solid-js";
 
-export const photosQueryKey = (input: ListPhotosInput) => ["photos", "list", input] as const;
+const photosQueryKey = (input: ListPhotosInput) => ["photos", "list", input] as const;
 
 export const photosQuery = (input: ListPhotosInput) =>
   queryOptions({

@@ -1,8 +1,8 @@
 import { type ComponentProps, splitProps } from "solid-js";
 import { cn } from "~/lib/cn";
 
-export type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
-export type BadgeVariantsProps = { variant?: BadgeVariant | null };
+type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
+type BadgeVariantsProps = { variant?: BadgeVariant | null };
 
 /** Small label-maker tag: mono, uppercase, square-ish. */
 const BASE =
@@ -14,7 +14,7 @@ const VARIANTS: Record<BadgeVariant, string> = {
   outline: "text-muted-foreground",
 };
 
-export function badgeVariants({ variant = "default" }: BadgeVariantsProps = {}) {
+function badgeVariants({ variant = "default" }: BadgeVariantsProps = {}) {
   return `${BASE} ${VARIANTS[variant ?? "default"]}`;
 }
 

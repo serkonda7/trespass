@@ -1,4 +1,4 @@
-// GET /tiles/{z}/{x}/{y}.mvt (DESIGN §7.2): a session is required, but there
+// GET /tiles/{z}/{x}/{y}.mvt: a session is required, but there
 // are no per-location checks — tile coverage is coarse by design. No tiles file
 // yet means 204 for every tile.
 
@@ -6,9 +6,9 @@ import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import { withAuth } from "../auth/context";
 import { readTile, type TileReader } from "./store";
 
-export const MAX_TILE_ZOOM = 22;
+const MAX_TILE_ZOOM = 22;
 
-export type TileCoords = { z: number; x: number; y: number };
+type TileCoords = { z: number; x: number; y: number };
 
 const uint = (raw: string): number | null => {
   if (!/^(0|[1-9]\d*)$/.test(raw)) return null;
@@ -17,7 +17,7 @@ const uint = (raw: string): number | null => {
 };
 
 /** XYZ tile coordinates, or null for anything out of range. */
-export function parseTileCoords(raw: {
+function parseTileCoords(raw: {
   z?: string | undefined;
   x?: string | undefined;
   y?: string | undefined;
@@ -32,7 +32,7 @@ export function parseTileCoords(raw: {
 }
 
 /** Protomaps tiles are gzip-compressed MVT blobs in MBTiles. */
-export function tileResponse(coords: TileCoords | null, reader: TileReader): Response {
+function tileResponse(coords: TileCoords | null, reader: TileReader): Response {
   if (!coords) return new Response(null, { status: 400 });
   const data = readTile(reader, coords.z, coords.x, coords.y);
   if (!data)

@@ -1,5 +1,5 @@
-// The ONLY place that decides who may see or change history entries (DESIGN
-// §3.2, §5.4). Approved entries inherit their location's `view`; drafts need
+// The ONLY place that decides who may see or change history entries.
+// Approved entries inherit their location's `view`; drafts need
 // `edit`. Filter in SQL only.
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import { and, eq, type SQL, sql } from "drizzle-orm";

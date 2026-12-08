@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { getDb } from "@trespass/server/db/index";
+import { getDb } from "@trespass/server/db/client";
 import { healthStatus } from "@trespass/server/db/stats";
 
 // Public, unauthenticated: only `ok` and `boots` (see healthStatus). The

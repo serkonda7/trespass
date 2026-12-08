@@ -11,20 +11,20 @@ export type ExportSlot = {
   release(result: { completed: boolean; bytes: number }): void;
 };
 
-export type SlotError = "EXPORT_BUSY" | "EXPORT_LIMIT";
+type SlotError = "EXPORT_BUSY" | "EXPORT_LIMIT";
 
 type Entry = { slot: ExportSlot; claimed: boolean; timer?: ReturnType<typeof setTimeout> };
 
-export type ExportRegistry = ReturnType<typeof createExportRegistry>;
+const MAX_GLOBAL = 2;
+const TICKET_TTL_MS = 60_000;
 
-export function createExportRegistry(opts: { maxGlobal: number; ticketTtlMs?: number }) {
-  const ttl = opts.ticketTtlMs ?? 60_000;
+function createExportRegistry() {
   const active = new Map<string, Entry>();
   const last = new Map<string, { finishedAt: Date; completed: boolean; bytes: number }>();
 
   function make(userId: string): Entry | SlotError {
     if (active.has(userId)) return "EXPORT_BUSY";
-    if (active.size >= opts.maxGlobal) return "EXPORT_LIMIT";
+    if (active.size >= MAX_GLOBAL) return "EXPORT_LIMIT";
     let done = false;
     const entry: Entry = {
       claimed: false,
@@ -65,7 +65,7 @@ export function createExportRegistry(opts: { maxGlobal: number; ticketTtlMs?: nu
       if (typeof e === "string") return e;
       e.timer = setTimeout(() => {
         if (!e.claimed && active.get(userId) === e) active.delete(userId);
-      }, ttl);
+      }, TICKET_TTL_MS);
       return { ticket: e.slot.ticket };
     },
     /** The reserved slot for this ticket, or null (unknown, expired, used, other user). */
@@ -87,10 +87,12 @@ export function createExportRegistry(opts: { maxGlobal: number; ticketTtlMs?: nu
   };
 }
 
+export type ExportRegistry = ReturnType<typeof createExportRegistry>;
+
 let instance: ExportRegistry | undefined;
 
 /** The process-wide registry: two exports at once, one per user. */
 export function getExportRegistry(): ExportRegistry {
-  instance ??= createExportRegistry({ maxGlobal: 2 });
+  instance ??= createExportRegistry();
   return instance;
 }

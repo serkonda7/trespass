@@ -1,4 +1,4 @@
-// Better Auth config (DESIGN §8.4).
+// Better Auth config.
 // - Username + password, no email, no sign-up (accounts only via invites).
 // - Passkeys: RP ID = ORIGIN hostname; registering needs a session.
 // - https: `__Host-` cookies, Secure, SameSite=Lax. Disabled users get no session.
@@ -35,7 +35,7 @@ export const ENABLED_AUTH_PATHS: ReadonlySet<string> = new Set([
 /** Error code returned when a disabled user tries to sign in. */
 export const ACCOUNT_DISABLED = "ACCOUNT_DISABLED";
 
-export type CreateAuthOptions = {
+type CreateAuthOptions = {
   db: AppDb;
   env: Pick<Env, "ORIGIN" | "BETTER_AUTH_SECRET">;
   /** Forward Set-Cookie from `auth.api.*` calls inside TanStack Start requests. Off in unit tests. */

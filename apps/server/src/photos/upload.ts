@@ -17,15 +17,17 @@ import {
 } from "../authz";
 import type { AppDb, DbOrTx } from "../db/client";
 import { photos, visits } from "../db/schema";
+import { AppError } from "../errors";
 import { enqueueJob } from "../jobs/queue";
 import { kickJobWorker } from "../jobs/worker";
-import { PhotoError, photoErrorResponse, photoForbidden, photoNotFound, tooLarge } from "./errors";
+import { photoForbidden, photoNotFound } from "./errors";
 import { PROCESS_JOB } from "./kinds";
 import { sniffPhotoMime, verifyImage } from "./process";
 import type { PhotoStore } from "./storage";
 
-const badRequest = () => new PhotoError(400, "PHOTO_BAD_REQUEST");
-const invalid = () => new PhotoError(422, "PHOTO_IMAGE_INVALID");
+const tooLarge = () => new AppError(413, "PHOTO_TOO_LARGE");
+const badRequest = () => new AppError(400, "PHOTO_BAD_REQUEST");
+const invalid = () => new AppError(422, "PHOTO_IMAGE_INVALID");
 
 type AttachFields = { locationId?: string; visitId?: string; caption?: string };
 
@@ -85,12 +87,12 @@ export async function handleUploadRequest(
     }
     const file = form.get("file");
     if (!(file instanceof Blob)) throw badRequest();
-    if (file.size === 0) throw new PhotoError(400, "PHOTO_EMPTY");
+    if (file.size === 0) throw new AppError(400, "PHOTO_EMPTY");
     if (file.size > MAX_FILE_BYTES) throw tooLarge();
 
     const magic = new Uint8Array(await file.slice(0, 32).arrayBuffer());
     const mime = sniffPhotoMime(magic);
-    if (!mime) throw new PhotoError(415, "PHOTO_TYPE_UNSUPPORTED");
+    if (!mime) throw new AppError(415, "PHOTO_TYPE_UNSUPPORTED");
 
     const rawFields = Object.fromEntries(
       [...form.entries()].filter(([key, value]) => key !== "file" && typeof value === "string"),
@@ -159,9 +161,20 @@ export async function handleUploadRequest(
     kickJobWorker();
     return Response.json({ id: row.id }, { status: 201 });
   } catch (err) {
-    if (err instanceof PhotoError || err instanceof HttpError) return photoErrorResponse(err);
+    if (err instanceof HttpError) return photoErrorResponse(err);
     if (err instanceof Error && /format mismatch|no dimensions/i.test(err.message))
       return photoErrorResponse(invalid());
     throw err;
   }
+}
+
+/** Maps AppError/HttpError to a JSON response for the API routes. */
+function photoErrorResponse(err: HttpError): Response {
+  if (err instanceof AppError) {
+    return Response.json(
+      { error: err.code },
+      { status: err.status, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+  return Response.json({ error: err.message }, { status: err.status });
 }

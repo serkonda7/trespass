@@ -13,7 +13,7 @@ import { isSha256, type PhotoStore } from "./storage";
 
 export { GC_JOB, SWEEP_JOB } from "./kinds";
 
-export function isBlobReferenced(db: DbOrTx, sha256: string): boolean {
+function isBlobReferenced(db: DbOrTx, sha256: string): boolean {
   return !!db
     .select({ id: photos.id })
     .from(photos)

@@ -1,6 +1,6 @@
 // SQL predicates over `locations` that mirror `locationLevel` (./levels.ts)
 // exactly. Every list, search, map and export query ANDs one of these in
-// (DESIGN §3.4 rule 3); nothing filters locations in JS. The predicates never
+//; nothing filters locations in JS. The predicates never
 // evaluate to NULL, so `not(...)` gives the exact complement.
 
 import type { AuthCtx } from "@trespass/shared/authz/ctx";

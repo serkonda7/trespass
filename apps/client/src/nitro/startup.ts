@@ -19,7 +19,7 @@ export default definePlugin((nitroApp) => {
     // The ten categories are seeded idempotently at startup, so admin edits to
     // their names/icons survive while fresh installations get the defaults.
     seedCategories(db);
-    // Backfill/repair the FTS index (DESIGN §5.9) after migrations and restores.
+    // Backfill/repair the FTS index after migrations and restores.
     // Idempotent; writes keep it in step afterwards.
     if (ensureSearchIndex(db)) console.log("[search] index was out of step; rebuilt");
     // First admin (README "First admin"): while there are no users at all,

@@ -1,12 +1,12 @@
-// Zod inputs for comments (DESIGN §5.4). Shared by the UI and the service.
+// Zod inputs for comments. Shared by the UI and the service.
 import { z } from "zod";
 import { idSchema } from "../locations/inputs";
 
-export const COMMENT_MAX = 5000;
-export const COMMENT_TARGET_KINDS = ["location", "visit", "photo"] as const;
+const COMMENT_MAX = 5000;
+const COMMENT_TARGET_KINDS = ["location", "visit", "photo"] as const;
 export type CommentTargetKind = (typeof COMMENT_TARGET_KINDS)[number];
 
-export const commentTargetSchema = z.object({
+const commentTargetSchema = z.object({
   kind: z.enum(COMMENT_TARGET_KINDS),
   id: idSchema,
 });

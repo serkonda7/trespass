@@ -1,7 +1,7 @@
 // EXIF is read from the original BEFORE any sharp processing; derivatives are
 // auto-rotated WebP with ALL metadata stripped (no withMetadata/keepExif). The
 // original stays on disk for the uploader/admin only, so a friend can never get
-// GPS out of a derivative (DESIGN §3.4 rules 4 & 6, §5.3, §13).
+// GPS out of a derivative.
 
 import { localDateTimeToUtc } from "@trespass/shared/format";
 import { type SniffedMime, sniffMime } from "@trespass/shared/mime-sniff";
@@ -9,7 +9,7 @@ import type { PhotoExifData, PhotoSize } from "@trespass/shared/photos/types";
 import { PHOTO_SIZES } from "@trespass/shared/photos/types";
 import exifr from "exifr";
 import sharp, { type Metadata, type SharpOptions } from "sharp";
-import { PhotoError } from "./errors";
+import { AppError } from "../errors";
 import type { PhotoStore } from "./storage";
 
 /** True when the production sharp build can decode HEIC/HEIF files. */
@@ -18,7 +18,7 @@ export function heicSupported(): boolean {
 }
 
 /** Types accepted by the upload route (HEIC only when sharp supports it). */
-export function acceptedMimes(): readonly SniffedMime[] {
+function acceptedMimes(): readonly SniffedMime[] {
   const base: SniffedMime[] = ["image/jpeg", "image/png", "image/webp", "image/avif"];
   return heicSupported() ? [...base, "image/heic"] : base;
 }
@@ -68,27 +68,27 @@ async function readMetadata(bytes: Uint8Array): Promise<Metadata> {
     if (!meta.width || !meta.height) throw new Error("no dimensions");
     return meta;
   } catch {
-    throw new PhotoError(422, "PHOTO_IMAGE_INVALID");
+    throw new AppError(422, "PHOTO_IMAGE_INVALID");
   }
 }
 
 /** Validates that the bytes really are the type the magic bytes claimed. */
 export async function verifyImage(bytes: Uint8Array, mime: SniffedMime): Promise<Metadata> {
   const meta = await readMetadata(bytes);
-  if (meta.format !== SHARP_FORMAT[mime]) throw new PhotoError(422, "PHOTO_IMAGE_INVALID");
+  if (meta.format !== SHARP_FORMAT[mime]) throw new AppError(422, "PHOTO_IMAGE_INVALID");
   if (mime === "image/heic") {
     // sharp's prebuilt libvips often ships libheif without an HEVC decoder.
     // Probe instead of assuming, so a build that can decode just works.
     try {
       await sharp(bytes, SHARP_INPUT).resize(8, 8).raw().toBuffer();
     } catch {
-      throw new PhotoError(422, "PHOTO_IMAGE_INVALID");
+      throw new AppError(422, "PHOTO_IMAGE_INVALID");
     }
   }
   return meta;
 }
 
-export type ExtractedExif = {
+type ExtractedExif = {
   /** UTC timestamp when the offset or a time zone was known; UTC guess otherwise. */
   takenAt: Date | null;
   /** Naive local wall time ("YYYY:MM:DD HH:MM:SS") when no UTC offset was set. */
@@ -177,7 +177,7 @@ export async function extractExif(bytes: Uint8Array): Promise<ExtractedExif> {
   return { takenAt, takenLocal, offset, gpsLat, gpsLon, exif };
 }
 
-/** Resolves a naive camera clock in the location's time zone (DESIGN §5.7). */
+/** Resolves a naive camera clock in the location's time zone. */
 export function resolveTakenAt(extracted: ExtractedExif, tz?: string | null): Date | null {
   if (!extracted.takenLocal) return extracted.takenAt;
   if (extracted.offset) {
@@ -200,7 +200,7 @@ export async function makeDerivatives(
   const meta = await readMetadata(bytes);
   const width = meta.width ?? 0;
   const height = meta.height ?? 0;
-  if (!width || !height) throw new PhotoError(422, "PHOTO_IMAGE_INVALID");
+  if (!width || !height) throw new AppError(422, "PHOTO_IMAGE_INVALID");
   const oriented =
     meta.orientation && meta.orientation >= 5 ? { w: height, h: width } : { w: width, h: height };
 

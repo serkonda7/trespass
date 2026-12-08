@@ -1,4 +1,4 @@
-// Pure tile-region geometry (DESIGN §7.2). No DB, no I/O.
+// Pure tile-region geometry. No DB, no I/O.
 // - Boxes ≥ 20 × 20 km, point at a random offset with ≥ 5 km padding, so the
 //   area never points at a pin.
 // - Longitudes may wrap (minLon > maxLon); the extractor splits them.
@@ -7,12 +7,12 @@ import type { Bbox, Point } from "@trespass/shared/geo/types";
 
 /** Approximate metric degrees at the equator (6 371 008 m/rad). */
 const KM_PER_DEG_LAT = 111.32;
-export const MIN_BOX_KM = 20;
-export const EDGE_MARGIN_KM = 5;
-export const MERGE_GAP_KM = 10;
+const MIN_BOX_KM = 20;
+const EDGE_MARGIN_KM = 5;
+const MERGE_GAP_KM = 10;
 export const MAX_LAT = 85;
 
-export type RegionLike = Bbox & {
+type RegionLike = Bbox & {
   id: string;
   /** Failed regions do not cover anything; merged-away rows are not consulted. */
   status?: string;
@@ -34,7 +34,7 @@ export function wrapLon(lon: number): number {
 }
 
 /** Signed shortest longitude difference `b - a`, in degrees. */
-export function lonDelta(a: number, b: number): number {
+function lonDelta(a: number, b: number): number {
   return wrapLon(b - a);
 }
 
@@ -61,7 +61,7 @@ function eastOfWestEdge(box: Bbox, lon: number): number {
  * True when the point is inside the box and at least `marginKm` from every
  * edge. Longitude uses wrapped distances, so antimeridian boxes work too.
  */
-export function insideWithMargin(point: Point, box: Bbox, marginKm = EDGE_MARGIN_KM): boolean {
+function insideWithMargin(point: Point, box: Bbox, marginKm = EDGE_MARGIN_KM): boolean {
   const lat = Math.min(MAX_LAT, Math.max(-MAX_LAT, point.lat));
   // A little slack absorbs degree<->km round-off at the exact 5 km boundary.
   const margin = marginKm - 1e-6;
@@ -72,14 +72,6 @@ export function insideWithMargin(point: Point, box: Bbox, marginKm = EDGE_MARGIN
   if (off > span) return false;
   const scale = kmPerDegLon(lat);
   return off * scale >= margin && (span - off) * scale >= margin;
-}
-
-/** Point-in-box without a margin (used when pruning empty regions). */
-export function insideBox(point: Point, box: Bbox): boolean {
-  if (point.lat < box.minLat || point.lat > box.maxLat) return false;
-  const span = lonSpan(box);
-  const off = eastOfWestEdge(box, wrapLon(point.lon));
-  return off <= span;
 }
 
 /**
@@ -129,7 +121,7 @@ export function newRegionBox(point: Point, rng: Rng = defaultRng): Bbox {
 }
 
 /** Smallest gap between two boxes in km (0 when they overlap). */
-export function boxGapKm(a: Bbox, b: Bbox): number {
+function boxGapKm(a: Bbox, b: Bbox): number {
   const latSep = Math.max(0, a.minLat - b.maxLat, b.minLat - a.maxLat) * KM_PER_DEG_LAT;
   const aCenter = wrapLon(a.minLon + lonSpan(a) / 2);
   const bCenter = wrapLon(b.minLon + lonSpan(b) / 2);
@@ -147,7 +139,7 @@ export function boxGapKm(a: Bbox, b: Bbox): number {
 }
 
 /** Bounding box of the union, with longitudes unwrapped around `a`. */
-export function unionBoxes(a: Bbox, b: Bbox): Bbox {
+function unionBoxes(a: Bbox, b: Bbox): Bbox {
   const center = wrapLon(a.minLon + lonSpan(a) / 2);
   const aMin = unwrapLon(a.minLon, center);
   const aMax = aMin + lonSpan(a);

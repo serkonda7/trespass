@@ -1,4 +1,4 @@
-// The ONE source of coordinates for every location query (DESIGN §3.4 rule 2).
+// The ONE source of coordinates for every location query.
 // Every visible location is returned at its exact point; these expressions keep
 // a single place for queries to take coordinates from.
 

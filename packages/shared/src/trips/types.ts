@@ -31,7 +31,7 @@ export type TripVisitRef = {
   location: { id: string; name: string } | null;
 };
 
-export type TripPermissions = { canEdit: boolean; canDelete: boolean; canPack: boolean };
+type TripPermissions = { canEdit: boolean; canDelete: boolean; canPack: boolean };
 
 export type SerializedTrip = {
   id: string;

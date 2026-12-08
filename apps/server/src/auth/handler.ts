@@ -12,12 +12,12 @@ import {
 import { normalizeUsername } from "./users";
 
 /** Error code of the 429 answer while a username is locked. */
-export const SIGN_IN_LOCKED = "TOO_MANY_ATTEMPTS";
+const SIGN_IN_LOCKED = "TOO_MANY_ATTEMPTS";
 
 const AUTH_BASE_PATH = "/api/auth";
 
 /** Better Auth's answer to a wrong username or password (username plugin). */
-export function invalidCredentials(): Response {
+function invalidCredentials(): Response {
   return Response.json(
     { code: "INVALID_USERNAME_OR_PASSWORD", message: "Invalid username or password" },
     { status: 401 },
@@ -33,7 +33,7 @@ async function errorCode(res: Response): Promise<string | undefined> {
   }
 }
 
-export type AuthHandlerOptions = {
+type AuthHandlerOptions = {
   auth: Auth;
   secret: string;
   origin: string;

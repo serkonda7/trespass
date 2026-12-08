@@ -1,4 +1,4 @@
-// Builds and streams the export ZIP (DESIGN §5.10). Layout: docs/export-format.md.
+// Builds and streams the export ZIP. Layout: docs/export-format.md.
 // - Scope only from the authz `visible*Where` SQL predicates; no JS filtering.
 // - Locations via visibleLatExpr/visibleLonExpr and serializeLocation.
 // - Paged from one snapshot, files in 256 KiB chunks, yielding between pages.
@@ -49,7 +49,7 @@ import type { ByteWriter } from "./stream";
 import { ZipWriter } from "./zip";
 
 /** Archive paths (format version 1). */
-export const PATHS = {
+const PATHS = {
   geojson: "locations.geojson",
   manifest: "manifest.json",
   locations: "data/locations.json",
@@ -80,7 +80,7 @@ type LocationRow = {
   effectiveStatus: LocationStatus;
 };
 
-export type ExportOptions = {
+type ExportOptions = {
   db: AppDb;
   ctx: AuthCtx;
   store: PhotoStore;
@@ -96,7 +96,7 @@ export type ExportOptions = {
 
 export type ExportResult = { scope: ExportScopeName; counts: ExportCounts; bytes: number };
 
-export type SkippedPhoto = { id: string; reason: "processing" | "failed" | "missing" };
+type SkippedPhoto = { id: string; reason: "processing" | "failed" | "missing" };
 
 export async function writeExport(write: ByteWriter, o: ExportOptions): Promise<ExportResult> {
   const scope = exportScope(o.ctx);

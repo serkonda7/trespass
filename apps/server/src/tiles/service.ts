@@ -1,4 +1,4 @@
-// Tile-region persistence (DESIGN §7/§9). All exact points stay server-side:
+// Tile-region persistence. All exact points stay server-side:
 // jobs load them from the DB, and only coarse, rounded boxes reach the admin
 // UI. Region filtering/merging lives in ./regions; the MBTiles file is handled
 // by ./writer.
@@ -82,7 +82,7 @@ export function ensureTileRegion(
 }
 
 /** Exactly one location inside is enough to keep a region (SQL, not JS). */
-export function locationInsideRegion(db: DbOrTx, box: Bbox): boolean {
+function locationInsideRegion(db: DbOrTx, box: Bbox): boolean {
   const lat = sql`${locations.lat} BETWEEN ${box.minLat} AND ${box.maxLat}`;
   const lon =
     box.minLon > box.maxLon
@@ -166,7 +166,7 @@ export function overBudget(currentBytes: number, estimateBytes: number, budgetMb
   return currentBytes + estimateBytes > budgetMb * MB;
 }
 
-export function budgetInfo(db: AppDb, tilesPath: string) {
+function budgetInfo(db: AppDb, tilesPath: string) {
   const budgetMb =
     db.select({ v: settings.tileBudgetMb }).from(settings).where(eq(settings.id, 1)).get()?.v ??
     10240;

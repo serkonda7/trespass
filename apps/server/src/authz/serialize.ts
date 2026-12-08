@@ -1,7 +1,6 @@
-// The one place a location turns into what leaves the server (DESIGN §3.4
-// rule 4). Anyone who can see a location gets its exact coordinates and all of
-// its details. Grants are still limited to `manage`. This happens on the
-// server, never in the UI.
+// The one place a location turns into what leaves the server.
+// Anyone who can see a location gets its exact coordinates and all of its
+// details. Grants are still limited to `manage`. This happens on the server, never in the UI.
 
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import type { GeoJsonPolygon } from "@trespass/shared/geo/types";

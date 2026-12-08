@@ -1,6 +1,6 @@
 // Small in-memory fixed-window limiter (one process, one instance: no Redis).
 // Used for invite lookups/accepts; Better Auth has its own limiter for /api/auth.
-export type RateLimiter = {
+type RateLimiter = {
   /** Counts one hit for `key`; false when the key is over its limit. */
   hit(key: string, now?: number): boolean;
   reset(): void;
@@ -46,7 +46,7 @@ function prune(
 
 /**
  * Client IP for throttling. Caddy is the only client of the app in production
- * and sets X-Forwarded-For (DESIGN §8.2), like Better Auth's config assumes.
+ * and sets X-Forwarded-For, like Better Auth's config assumes.
  */
 export function clientIp(headers: Headers): string {
   return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";

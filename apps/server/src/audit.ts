@@ -5,7 +5,7 @@
 import type { DbOrTx } from "./db/client";
 import { events } from "./db/schema";
 
-export type AuditAction =
+type AuditAction =
   | "invite.created"
   | "invite.revoked"
   | "invite.accepted"
@@ -50,7 +50,7 @@ export type AuditAction =
 /** Keys that look like secrets. Matched case-insensitively at any depth. */
 const SECRET_KEY = /pass(word)?|token|hash|secret|credential/i;
 
-export function findSecretKey(value: unknown, path = ""): string | null {
+function findSecretKey(value: unknown, path = ""): string | null {
   if (value === null || typeof value !== "object") return null;
   for (const [k, v] of Object.entries(value)) {
     const p = path ? `${path}.${k}` : k;

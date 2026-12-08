@@ -1,4 +1,4 @@
-// German labels for the structured visit conditions (DESIGN §5.2).
+// German labels for the structured visit conditions.
 import { m } from "@trespass/shared/paraglide/messages";
 import type { VisitAccess, VisitCondition, VisitConditions } from "@trespass/shared/visits/types";
 

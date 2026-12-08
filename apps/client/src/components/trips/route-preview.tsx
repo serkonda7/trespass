@@ -1,4 +1,4 @@
-// Route preview (DESIGN §5.5): straight lines and distances between stops.
+// Route preview: straight lines and distances between stops.
 // Points are the exact ones the server serialized. No turn-by-turn routing;
 // "Öffnen in …" on each location hands off.
 import { m } from "@trespass/shared/paraglide/messages";

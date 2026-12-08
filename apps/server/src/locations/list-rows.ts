@@ -10,7 +10,7 @@ import type {
 import { locationLevels, type VisibleLevel } from "../authz";
 import type { AppDb } from "../db/client";
 import { categories } from "../db/schema";
-import { LocationsError } from "./errors";
+import { AppError } from "../errors";
 
 export type LocationListRow = {
   id: string;
@@ -48,7 +48,7 @@ function decodeCursor(raw: string | undefined): Cursor | null {
   } catch {
     // Fall through to the explicit error.
   }
-  throw new LocationsError(422, "CURSOR_INVALID");
+  throw new AppError(422, "CURSOR_INVALID");
 }
 
 export { decodeCursor, encodeCursor };

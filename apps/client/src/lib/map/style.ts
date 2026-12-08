@@ -1,10 +1,10 @@
-// The basemap style is built in code from @protomaps/basemaps (DESIGN §7.1).
+// The basemap style is built in code from @protomaps/basemaps.
 // Every URL is same-origin: tiles, glyphs and sprites are served by this app.
 // No third-party URL ever enters the runtime style.
 import { type Flavor, layers, namedFlavor } from "@protomaps/basemaps";
 import type { StyleSpecification } from "maplibre-gl";
 
-export const MAP_ATTRIBUTION = "© OpenStreetMap contributors, © Protomaps";
+const MAP_ATTRIBUTION = "© OpenStreetMap contributors, © Protomaps";
 
 /** Protomaps' dark flavor, nudged towards the app's warm "field notebook" greys. */
 const FLAVOR: Flavor = {

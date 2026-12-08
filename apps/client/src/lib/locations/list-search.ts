@@ -9,7 +9,7 @@ import {
 } from "@trespass/shared/locations/inputs";
 import type { LocationStatus } from "@trespass/shared/locations/types";
 
-export type LocationSearch = {
+type LocationSearch = {
   q?: string;
   status?: LocationStatus[];
   category?: string[];
@@ -19,7 +19,7 @@ export type LocationSearch = {
   sort?: LocationSort;
 };
 
-export const LOCATION_SORTS = ["name", "new", "old"] as const;
+const LOCATION_SORTS = ["name", "new", "old"] as const;
 export type LocationSort = (typeof LOCATION_SORTS)[number];
 
 const rawList = (value: unknown): string[] => {
@@ -68,7 +68,7 @@ export function parseLocationSearch(raw: Record<string, unknown>): LocationSearc
 }
 
 /** Removes empty/default values so the URL stays short and canonical. */
-export function cleanLocationSearch(s: LocationSearch): LocationSearch {
+function cleanLocationSearch(s: LocationSearch): LocationSearch {
   const out: LocationSearch = {};
   if (s.q?.trim()) out.q = s.q.trim().slice(0, 200);
   if (s.status?.length) out.status = [...new Set(s.status)];

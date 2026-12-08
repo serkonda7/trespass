@@ -1,4 +1,4 @@
-// Per-username sign-in lockout (DESIGN §8.4), on top of Better Auth's per-IP limit.
+// Per-username sign-in lockout, on top of Better Auth's per-IP limit.
 // - No enumeration: keyed by submitted username, same behavior for unknown users;
 //   a locked name answers 429 before the password check.
 // - Locks expire (1 min, doubling to 15 min); attempts during a lock don't extend it.
@@ -7,7 +7,7 @@
 // - In memory; a restart clears it.
 import { timingSafeEqual } from "node:crypto";
 
-export type LockoutConfig = {
+type LockoutConfig = {
   /** Failures within `windowMs` that trigger a lock. */
   threshold: number;
   windowMs: number;
@@ -18,7 +18,7 @@ export type LockoutConfig = {
   maxKeys: number;
 };
 
-export const DEFAULT_LOCKOUT: LockoutConfig = {
+const DEFAULT_LOCKOUT: LockoutConfig = {
   threshold: 5,
   windowMs: 15 * 60_000,
   baseLockMs: 60_000,
@@ -35,7 +35,7 @@ type Entry = {
   strikes: number;
 };
 
-export type LockState = { locked: false } | { locked: true; retryAfterMs: number };
+type LockState = { locked: false } | { locked: true; retryAfterMs: number };
 
 export class LoginLockout {
   private entries = new Map<string, Entry>();

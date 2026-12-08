@@ -1,4 +1,4 @@
-// App-level actions per role (DESIGN §3.5), shared by client buttons and server.
+// App-level actions per role, shared by client buttons and server.
 // Location permissions come from serialization, never computed in the UI.
 import type { Role } from "./authz/ctx";
 

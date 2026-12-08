@@ -1,4 +1,4 @@
-// Worker-only extraction from a Protomaps daily build (DESIGN §7.1): the CLI
+// Worker-only extraction from a Protomaps daily build: the CLI
 // range-downloads the bbox, then a local `pmtiles` Source walks the archive.
 // Tile bytes are copied unchanged. Reader and build-URL probe are injectable.
 import { mkdtempSync, rmSync } from "node:fs";
@@ -18,10 +18,10 @@ import {
 import { getEnv } from "../env";
 import type { ExtractArgs, TileEntry, TileExtractor, TileIterable } from "./types";
 
-export const DEFAULT_BUILD_BASE = "https://build.protomaps.com";
-export const MAX_BUILD_LOOKBACK_DAYS = 10;
+const DEFAULT_BUILD_BASE = "https://build.protomaps.com";
+const MAX_BUILD_LOOKBACK_DAYS = 10;
 
-export type ExtractorOptions = {
+type ExtractorOptions = {
   bin?: string;
   buildUrl?: string;
   baseUrl?: string;
@@ -44,7 +44,7 @@ function buildDateOf(url: string, now: Date): string {
  * Reads byte ranges of a local archive with Bun.file().slice. This is the
  * `Source` the `pmtiles` package needs; nothing here fetches from the network.
  */
-export function localFileSource(path: string): Source {
+function localFileSource(path: string): Source {
   return {
     getKey: () => path,
     getBytes: async (offset, length, signal) => {

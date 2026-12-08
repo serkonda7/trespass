@@ -26,7 +26,7 @@ const securityHeaders: Record<string, string> = {
 };
 
 /** RFC 6266 / 5987 header value: an ASCII fallback plus the UTF-8 name. */
-export function contentDisposition(name: string): string {
+function contentDisposition(name: string): string {
   const ascii = name
     .replace(/[^\x20-\x7e]/g, "_")
     .replace(/["\\]/g, "_")
@@ -39,7 +39,7 @@ export function contentDisposition(name: string): string {
 }
 
 /** Parses one `bytes=a-b` range; null = serve whole, "invalid" = 416. */
-export function parseRange(
+function parseRange(
   header: string | null,
   size: number,
 ): { start: number; end: number } | null | "invalid" {

@@ -9,14 +9,14 @@ import { HttpError, requireRole } from "../auth/context";
 import type { AppDb, DbOrTx } from "../db/client";
 import { settings } from "../db/schema";
 
-export const INSTANCE_NAME_MAX_LENGTH = 80;
+const INSTANCE_NAME_MAX_LENGTH = 80;
 
 export type Settings = {
   instanceName: string;
   tileBudgetMb: number;
 };
 
-export type SettingsInput = Settings;
+type SettingsInput = Settings;
 
 /** The singleton always exists (a migration inserts id 1); fallbacks keep tests simple. */
 function current(db: DbOrTx): Settings {

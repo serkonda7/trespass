@@ -1,4 +1,4 @@
-// Admin → groups (DESIGN §3.5 "Manage groups": admin only).
+// Admin → groups.
 // Groups give their members shared visibility through grants when locations
 // land; for now they only hold memberships.
 
@@ -9,7 +9,7 @@ import { HttpError, requireRole } from "../auth/context";
 import type { AppDb, DbOrTx } from "../db/client";
 import { groupMembers, groups, users } from "../db/schema";
 
-export const GROUP_NAME_MAX_LENGTH = 60;
+const GROUP_NAME_MAX_LENGTH = 60;
 
 export type AdminGroupRow = {
   id: string;

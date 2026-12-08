@@ -1,4 +1,4 @@
-// The seeded location categories (DESIGN §2). Seeding happens idempotently at
+// The seeded location categories. Seeding happens idempotently at
 // process startup in nitro/startup.ts (not in a migration): keys and ids are
 // stable, `onConflictDoNothing()` keeps admin edits, and a fresh test database
 // gets the same rows without hand-editing generated SQL.
@@ -8,7 +8,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { AppDb, DbOrTx } from "../db/client";
 import { categories } from "../db/schema";
 
-export type SeedCategory = {
+type SeedCategory = {
   key: string;
   name: string;
   icon: string;
@@ -17,7 +17,7 @@ export type SeedCategory = {
   previousNames?: readonly string[];
 };
 
-export const SEED_CATEGORIES: readonly SeedCategory[] = [
+const SEED_CATEGORIES: readonly SeedCategory[] = [
   { key: "industry", name: "Industrie", icon: "factory", sort: 10 },
   {
     key: "sanatorium",

@@ -1,4 +1,4 @@
-// Job worker (DESIGN §7): one loop per process, one job at a time.
+// Job worker: one loop per process, one job at a time.
 // - Failures back off exponentially; after maxAttempts the row is dead.
 // - Leases renew while a handler runs; exceeding timeoutMs counts as failure.
 // - On start, leases from a crashed process are released (attempt still counts).
@@ -19,9 +19,9 @@ import {
 } from "./queue";
 
 export type JobContext = { db: AppDb; job: Job; signal: AbortSignal };
-export type JobHandler = (payload: unknown, ctx: JobContext) => unknown | Promise<unknown>;
+type JobHandler = (payload: unknown, ctx: JobContext) => unknown | Promise<unknown>;
 
-export type JobHandlerOptions = {
+type JobHandlerOptions = {
   /** Total runs before the job is given up (default 5). */
   maxAttempts?: number;
   /** First retry delay (default 30 s), doubled per attempt up to backoffMaxMs (default 1 h). */
@@ -38,10 +38,6 @@ type Entry = {
   opts: Required<Omit<JobHandlerOptions, "recurring">> & JobHandlerOptions;
 };
 export type JobRegistry = Map<string, Entry>;
-
-export function createJobRegistry(): JobRegistry {
-  return new Map();
-}
 
 export function addJobHandler(
   registry: JobRegistry,
@@ -64,21 +60,16 @@ export function addJobHandler(
 type Globals = { registry: JobRegistry; worker?: JobWorker };
 const G = globalThis as unknown as { __trespassJobs?: Globals };
 const globals = (): Globals => {
-  G.__trespassJobs ??= { registry: createJobRegistry() };
+  G.__trespassJobs ??= { registry: new Map() };
   return G.__trespassJobs;
 };
 
 /** The process-wide registry the startup worker runs. */
 export const jobRegistry = (): JobRegistry => globals().registry;
 
-/** Registers a handler with the process-wide registry (from ./handlers.ts). */
-export function registerJobHandler(kind: string, run: JobHandler, opts?: JobHandlerOptions) {
-  addJobHandler(globals().registry, kind, run, opts);
-}
+type JobWorker = ReturnType<typeof createJobWorker>;
 
-export type JobWorker = ReturnType<typeof createJobWorker>;
-
-export function createJobWorker(o: {
+function createJobWorker(o: {
   db: AppDb;
   registry: JobRegistry;
   lockMs?: number;

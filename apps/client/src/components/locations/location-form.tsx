@@ -1,4 +1,4 @@
-// Shared create/edit form (DESIGN §4). Coordinates are parsed live with the
+// Shared create/edit form. Coordinates are parsed live with the
 // same pure helper the server uses; nothing about visibility is decided here.
 import { createForm } from "@tanstack/solid-form";
 import { findCoordinateLikeText } from "@trespass/shared/geo/coord-leak";

@@ -2,11 +2,10 @@
 // forms can reuse them; the service parses again with parseInput().
 import { z } from "zod";
 
-export const LOCATION_NAME_MAX = 200;
-export const TEXT_MAX = 5000;
-export const TAG_NAME_MAX = 40;
-export const MAX_TAGS = 30;
-export const PAGE_MAX = 200;
+const LOCATION_NAME_MAX = 200;
+const TEXT_MAX = 5000;
+const TAG_NAME_MAX = 40;
+const MAX_TAGS = 30;
 // The map loads every visible pin in the box in one request (clustered client-side).
 export const MAP_LIMIT_MAX = 2000;
 export const DEFAULT_PAGE_SIZE = 50;
@@ -17,20 +16,19 @@ const version = z.number().int().min(1);
 const optText = (max: number) => z.string().trim().max(max).nullable().optional();
 const year = z.number().int().min(1).max(9999).nullable().optional();
 
-export const pointSchema = z.object({
+const pointSchema = z.object({
   lat: z.number().finite().min(-90).max(90),
   lon: z.number().finite().min(-180).max(180),
 });
-export type PointInput = z.input<typeof pointSchema>;
 
 /** Stored statuses only: `visited` is derived and can never be written. */
-export const statusSchema = z.enum(["idea", "researched", "sealed", "redeveloped", "demolished"]);
+const statusSchema = z.enum(["idea", "researched", "sealed", "redeveloped", "demolished"]);
 /** Statuses usable as a filter/list value, including derived `visited`. */
 export const effectiveStatusSchema = z.enum([...statusSchema.options, "visited"] as const);
-export const visibilitySchema = z.enum(["private", "friends"]);
-export const friendsLevelSchema = z.enum(["view", "contribute"]);
+const visibilitySchema = z.enum(["private", "friends"]);
+const friendsLevelSchema = z.enum(["view", "contribute"]);
 export const grantLevelSchema = z.enum(["view", "contribute", "edit", "manage"]);
-export const principalKindSchema = z.enum(["user", "group"]);
+const principalKindSchema = z.enum(["user", "group"]);
 
 const polygonSchema = z.object({
   type: z.literal("Polygon"),
@@ -100,7 +98,7 @@ export const removeGrantInput = z.object({
 });
 export type RemoveGrantInput = z.input<typeof removeGrantInput>;
 
-export const bboxSchema = z.object({
+const bboxSchema = z.object({
   minLat: z.number().finite().min(-90).max(90),
   minLon: z.number().finite().min(-180).max(180),
   maxLat: z.number().finite().min(-90).max(90),

@@ -114,7 +114,7 @@ the body (HTML stays in `data/visits.json`).
 
 ## Scopes
 
-`exportScope(ctx)` (DESIGN §3.5):
+`exportScope(ctx)`:
 
 | Scope | Who | Contents |
 | --- | --- | --- |

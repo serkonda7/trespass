@@ -23,7 +23,7 @@ export type TileWriter = {
   close(): void;
 };
 
-export const xyzToTms = (z: number, y: number) => 2 ** z - 1 - y;
+const xyzToTms = (z: number, y: number) => 2 ** z - 1 - y;
 
 function valid(e: TileEntry): boolean {
   return (

@@ -1,6 +1,6 @@
 // GPS/timestamp auto-matching only SUGGESTS a location and a visit; it never
 // attaches them. Candidates are filtered in SQL using the uploader's visible
-// coordinates (DESIGN §3.4 rule 2).
+// coordinates.
 
 import { localDateTimeToUtc, todayInTz } from "@trespass/shared/format";
 import { bboxAround, haversineMeters, splitBbox } from "@trespass/shared/geo/distance";
@@ -13,7 +13,7 @@ import { locations, photos, visits } from "../db/schema";
 
 const MATCH_RADIUS_M = 300;
 
-export type PhotoMatch = {
+type PhotoMatch = {
   locationId: string;
   locationName: string;
   visitId: string | null;

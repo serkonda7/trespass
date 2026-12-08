@@ -22,8 +22,8 @@ const STATUSES: readonly LocationStatus[] = [
   "demolished",
 ];
 
-export const DASHBOARD_RECENT_VISITS = 5;
-export const DASHBOARD_OPEN_TRIPS = 3;
+const DASHBOARD_RECENT_VISITS = 5;
+const DASHBOARD_OPEN_TRIPS = 3;
 
 export function getDashboard(db: AppDb, ctx: AuthCtx, now: Date = new Date()): Dashboard {
   const status = effectiveStatusExpr();

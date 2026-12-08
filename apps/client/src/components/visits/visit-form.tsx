@@ -1,4 +1,4 @@
-// Shared create/edit form for visits (DESIGN §5.2). Conditions are structured,
+// Shared create/edit form for visits. Conditions are structured,
 // people are either app users or free names, and the journal is Markdown with a
 // server-rendered preview. Coordinates in free text warn on friends' locations.
 

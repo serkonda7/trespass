@@ -19,9 +19,9 @@ export type SerializedVisitPerson = {
 };
 
 /** The location is null when the author no longer has permission to see it. */
-export type VisitLocationRef = { id: string; name: string; country: string | null };
+type VisitLocationRef = { id: string; name: string; country: string | null };
 
-export type VisitPermissions = { canEdit: boolean; canDelete: boolean };
+type VisitPermissions = { canEdit: boolean; canDelete: boolean };
 
 export type SerializedVisit = {
   id: string;
@@ -46,15 +46,15 @@ export type SerializedVisit = {
 
 export type FeedPage = { rows: SerializedVisit[]; nextCursor: string | null };
 
-export type TimelineVisitEntry = { kind: "visit"; date: string; visit: SerializedVisit };
-export type TimelineStatusEntry = {
+type TimelineVisitEntry = { kind: "visit"; date: string; visit: SerializedVisit };
+type TimelineStatusEntry = {
   kind: "status";
   date: string;
   from: string | null;
   to: string | null;
 };
 /** An approved history entry (drafts too for editors); `date` is its ISO prefix. */
-export type TimelineHistoryEntry = { kind: "history"; date: string; history: SerializedHistory };
+type TimelineHistoryEntry = { kind: "history"; date: string; history: SerializedHistory };
 export type TimelineEntry = TimelineVisitEntry | TimelineStatusEntry | TimelineHistoryEntry;
 
 export type YearReview = {

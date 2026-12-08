@@ -1,16 +1,16 @@
-// Location permission levels and the resolution rules of DESIGN §3.3.
+// Location permission levels and the resolution rules.
 // Pure functions: no database access. The SQL twin lives in ./predicates.ts;
 // property tests keep the two in sync.
 
 import type { AuthCtx, Role } from "@trespass/shared/authz/ctx";
 import type { Location, LocationGrant } from "../db/schema";
 
-/** `none < view < contribute < edit < manage` (DESIGN §3.2). */
+/** `none < view < contribute < edit < manage`. */
 export const LEVELS = ["none", "view", "contribute", "edit", "manage"] as const;
 export type Level = (typeof LEVELS)[number];
 /** Any level that lets the caller see the location at all. */
 export type VisibleLevel = Exclude<Level, "none">;
-/** Levels a `friends_level` column may hold (DESIGN §9). */
+/** Levels a `friends_level` column may hold. */
 export const FRIENDS_LEVELS = ["view", "contribute"] as const;
 export type FriendsLevel = (typeof FRIENDS_LEVELS)[number];
 
@@ -38,7 +38,7 @@ export function friendLevelsAtLeast(min: Level): FriendsLevel[] {
   return FRIENDS_LEVELS.filter((l) => atLeast(l, min));
 }
 
-/** The highest level a role can ever reach on a location (DESIGN §3.3, last row). */
+/** The highest level a role can ever reach on a location. */
 export const ROLE_CEILING: Record<Role, Level> = {
   admin: "manage",
   member: "manage",
@@ -75,7 +75,7 @@ export function grantLevel(
 }
 
 /**
- * The caller's level on one location: the literal resolution of DESIGN §3.3.
+ * The caller's level on one location: the literal resolution.
  * Admins are always `manage`; otherwise ownership, `friends_level` and grants
  * are combined by maximum, then capped at the role's ceiling.
  */

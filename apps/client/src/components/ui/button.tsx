@@ -3,9 +3,9 @@ import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { type JSX, splitProps, type ValidComponent } from "solid-js";
 import { cn } from "~/lib/cn";
 
-export type ButtonVariant = "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
-export type ButtonSize = "default" | "sm" | "lg" | "icon";
-export type ButtonVariantsProps = {
+type ButtonVariant = "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
+type ButtonSize = "default" | "sm" | "lg" | "icon";
+type ButtonVariantsProps = {
   variant?: ButtonVariant | null;
   size?: ButtonSize | null;
 };

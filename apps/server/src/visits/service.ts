@@ -35,22 +35,25 @@ import type { Level } from "../authz/levels";
 import type { AppDb, DbOrTx } from "../db/client";
 
 import { events, locations, type NewVisitPerson, users, visitPeople, visits } from "../db/schema";
+import {
+  AppError,
+  appConflict,
+  appForbidden,
+  appInvalid,
+  appNotFound,
+  parseAppInput,
+} from "../errors";
 import { listHistory } from "../history/service";
-import { forbidden, notFound } from "../locations/errors";
 import { visitCreateTime } from "../locations/status";
 import { journalExcerpt, photoEmbedIds, renderJournalMarkdown } from "../markdown";
 import { resolvePhotoEmbeds } from "../photos/service";
 import { checkTripForVisit } from "../trips/service";
-import {
-  conflict,
-  invalidDate,
-  parseInput,
-  VisitsError,
-  visitForbidden,
-  visitNotFound,
-} from "./errors";
 
 const asDb = (db: DbOrTx) => db as unknown as AppDb;
+const locationNotFound = () => appNotFound("LOCATION_NOT_FOUND");
+const locationForbidden = () => appForbidden("LOCATION_FORBIDDEN");
+const visitNotFound = () => appNotFound("VISIT_NOT_FOUND");
+const visitForbidden = () => appForbidden("VISIT_FORBIDDEN");
 
 // --- Cursor --------------------------------------------------------------------
 
@@ -71,7 +74,7 @@ function decodeCursor(raw: string | undefined): FeedCursor | null {
   } catch {
     // fall through to the explicit error
   }
-  throw new VisitsError(422, "CURSOR_INVALID");
+  throw new AppError(422, "CURSOR_INVALID");
 }
 
 const encodeCursor = (c: FeedCursor) =>
@@ -116,12 +119,12 @@ function checkPeople(db: DbOrTx, people: readonly VisitPersonInput[]) {
       .from(users)
       .where(eq(users.id, p.userId))
       .get();
-    if (!user || user.disabledAt) throw new VisitsError(422, "VISIT_PERSON_INVALID");
+    if (!user || user.disabledAt) throw new AppError(422, "VISIT_PERSON_INVALID");
   }
 }
 
 function checkDay(day: string, tz: string) {
-  if (day > addDays(todayInTz(tz), 1) || day < "1900-01-01") throw invalidDate();
+  if (day > addDays(todayInTz(tz), 1) || day < "1900-01-01") throw appInvalid("VISIT_DATE_INVALID");
 }
 
 function levelFor(db: DbOrTx, ctx: AuthCtx, locationId: string): Level {
@@ -271,11 +274,11 @@ export function createVisit(
   ctx: AuthCtx,
   raw: CreateVisitInput,
 ): { id: string; version: number } {
-  const input = parseInput(createVisitInput, raw);
+  const input = parseAppInput(createVisitInput, raw);
   return db.transaction((tx) => {
     const found = loadLocationForCtx(asDb(tx), ctx, input.locationId, "view");
-    if (!found) throw notFound();
-    if (!canCreateVisit(ctx, found.level)) throw forbidden();
+    if (!found) throw locationNotFound();
+    if (!canCreateVisit(ctx, found.level)) throw locationForbidden();
     const day = input.visitedOn ?? todayInTz(found.location.tz);
     checkDay(day, found.location.tz);
     checkPeople(tx, input.people);
@@ -310,12 +313,12 @@ export function createVisit(
 // --- Update / delete -------------------------------------------------------------
 
 export function updateVisit(db: AppDb, ctx: AuthCtx, raw: UpdateVisitInput): { version: number } {
-  const input = parseInput(updateVisitInput, raw);
+  const input = parseAppInput(updateVisitInput, raw);
   return db.transaction((tx) => {
     const row = requireVisitRow(tx, ctx, input.id);
     const level = levelFor(tx, ctx, row.visit.locationId);
     if (!canMutateVisit(ctx, row.visit, level, "edit")) throw visitForbidden();
-    if (row.visit.version !== input.version) throw conflict();
+    if (row.visit.version !== input.version) throw appConflict();
 
     const set: Partial<typeof visits.$inferInsert> = { updatedAt: new Date() };
     if (input.visitedOn !== undefined) {
@@ -344,7 +347,7 @@ export function updateVisit(db: AppDb, ctx: AuthCtx, raw: UpdateVisitInput): { v
       .where(and(eq(visits.id, row.visit.id), eq(visits.version, input.version)))
       .returning({ version: visits.version })
       .get();
-    if (!updated) throw conflict();
+    if (!updated) throw appConflict();
     recordEvent(tx, {
       actorId: ctx.userId,
       entityId: row.visit.id,
@@ -384,7 +387,7 @@ export function listVisitsForLocation(
   locationId: string,
 ): SerializedVisit[] {
   const found = loadLocationForCtx(db, ctx, locationId, "view");
-  if (!found) throw notFound();
+  if (!found) throw locationNotFound();
   const loc = visitLocation();
   const query = db
     .select({
@@ -405,7 +408,7 @@ export function listVisitsForLocation(
 
 /** Journal feed of everything the caller can see, newest first, cursor paged. */
 export function listFeed(db: AppDb, ctx: AuthCtx, raw: FeedInput): FeedPage {
-  const input = parseInput(feedInput, raw);
+  const input = parseAppInput(feedInput, raw);
   const cursor = decodeCursor(input.cursor);
   const loc = visitLocation();
   const conditions: SQL[] = [visibleVisitsWhere(ctx, visits)];
@@ -493,7 +496,7 @@ function yearRange(year: number): [string, string] {
 
 /** Counts over visible visits only; countries come from visible locations. */
 export function yearReview(db: AppDb, ctx: AuthCtx, raw: { year: number }): YearReview {
-  const { year } = parseInput(yearInput, raw);
+  const { year } = parseAppInput(yearInput, raw);
   const loc = visitLocation();
   const [from, to] = yearRange(year);
   const where = and(
@@ -536,7 +539,7 @@ export function yearReview(db: AppDb, ctx: AuthCtx, raw: { year: number }): Year
 /** Visits, status changes and history entries of one visible location, newest first. */
 export function getLocationTimeline(db: AppDb, ctx: AuthCtx, locationId: string): TimelineEntry[] {
   const found = loadLocationForCtx(db, ctx, locationId, "view");
-  if (!found) throw notFound();
+  if (!found) throw locationNotFound();
   const visitEntries: TimelineEntry[] = listVisitsForLocation(db, ctx, locationId).map((visit) => ({
     kind: "visit",
     date: visit.visitedOn,

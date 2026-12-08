@@ -1,4 +1,4 @@
-// Offline coordinate -> IANA time zone lookup (DESIGN §5.7). The bundled
+// Offline coordinate -> IANA time zone lookup. The bundled
 // boundary table never makes a network request. Falls back to Etc/UTC for
 // points outside any zone (oceans) or on lookup errors.
 import tzlookup from "@photostructure/tz-lookup";

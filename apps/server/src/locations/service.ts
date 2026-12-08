@@ -60,28 +60,30 @@ import {
   tags,
   users,
 } from "../db/schema";
+import { AppError, appConflict, appForbidden, appNotFound, parseAppInput } from "../errors";
 import { timeZoneForPoint } from "../geo/tz";
 import { geocodeEnabled } from "../geocode/reverse";
 import { enqueueJob } from "../jobs/queue";
 import { reindexLocations } from "../search/indexer";
 import { type LocationList, searchLocations } from "../search/query";
 import { enqueueTileEnsure } from "../tiles/service";
-import { conflict, forbidden, LocationsError, notFound, parseInput } from "./errors";
 import { effectiveStatusFor, statusChangeTime } from "./status";
 
 const asDb = (db: DbOrTx) => db as unknown as AppDb;
+const locationNotFound = () => appNotFound("LOCATION_NOT_FOUND");
+const locationForbidden = () => appForbidden("LOCATION_FORBIDDEN");
 
 // --- Loading and versioning -----------------------------------------------------
 
 function requireLocation(db: DbOrTx, ctx: AuthCtx, id: string, min: VisibleLevel = "view") {
   const found = loadLocationForCtx(asDb(db), ctx, id, "view");
-  if (!found) throw notFound();
-  if (!atLeast(found.level, min)) throw forbidden();
+  if (!found) throw locationNotFound();
+  if (!atLeast(found.level, min)) throw locationForbidden();
   return found;
 }
 
 function assertVersion(location: Pick<Location, "version">, version: number) {
-  if (location.version !== version) throw conflict();
+  if (location.version !== version) throw appConflict();
 }
 
 function writeVersioned(
@@ -95,7 +97,7 @@ function writeVersioned(
     .set({ ...set, version: version + 1, updatedAt: new Date() })
     .where(and(eq(locations.id, id), eq(locations.version, version)))
     .run() as unknown as { changes: number };
-  if (r.changes !== 1) throw conflict();
+  if (r.changes !== 1) throw appConflict();
   return version + 1;
 }
 
@@ -106,7 +108,7 @@ const pick = <T extends object, K extends keyof T>(o: T, keys: readonly K[]) =>
 
 function requireCategory(db: DbOrTx, id: string) {
   const category = db.select().from(categories).where(eq(categories.id, id)).get();
-  if (!category) throw new LocationsError(422, "CATEGORY_INVALID");
+  if (!category) throw new AppError(422, "CATEGORY_INVALID");
   return category;
 }
 
@@ -208,20 +210,20 @@ function checkedPrincipal(db: DbOrTx, kind: "user" | "group", id: string) {
       .from(users)
       .where(eq(users.id, id))
       .get();
-    if (!user) throw new LocationsError(422, "GRANT_INVALID", "PRINCIPAL_NOT_FOUND");
-    if (user.disabledAt) throw new LocationsError(422, "GRANT_INVALID", "PRINCIPAL_DISABLED");
+    if (!user) throw new AppError(422, "GRANT_INVALID", "PRINCIPAL_NOT_FOUND");
+    if (user.disabledAt) throw new AppError(422, "GRANT_INVALID", "PRINCIPAL_DISABLED");
   } else {
     const group = db.select({ id: groups.id }).from(groups).where(eq(groups.id, id)).get();
-    if (!group) throw new LocationsError(422, "GRANT_INVALID", "PRINCIPAL_NOT_FOUND");
+    if (!group) throw new AppError(422, "GRANT_INVALID", "PRINCIPAL_NOT_FOUND");
   }
 }
 
 function assertGrantCeiling(db: DbOrTx, kind: "user" | "group", id: string, level: Level) {
   if (kind !== "user") return; // groups may contain members of any role
   const role = db.select({ role: users.role }).from(users).where(eq(users.id, id)).get()?.role;
-  if (!role) throw new LocationsError(422, "GRANT_INVALID", "PRINCIPAL_NOT_FOUND");
+  if (!role) throw new AppError(422, "GRANT_INVALID", "PRINCIPAL_NOT_FOUND");
   if (levelRank(level) > levelRank(ROLE_CEILING[role])) {
-    throw new LocationsError(403, "GRANT_ABOVE_CEILING");
+    throw new AppError(403, "GRANT_ABOVE_CEILING");
   }
 }
 
@@ -241,8 +243,8 @@ export function createLocation(
   ctx: AuthCtx,
   raw: CreateLocationInput,
 ): { id: string; version: number } {
-  if (!can(ctx, "createLocation")) throw forbidden();
-  const input = parseInput(createLocationInput, raw);
+  if (!can(ctx, "createLocation")) throw locationForbidden();
+  const input = parseAppInput(createLocationInput, raw);
   return db.transaction((tx) => {
     const at = new Date();
     requireCategory(tx, input.categoryId);
@@ -347,7 +349,7 @@ export function updateLocation(
   ctx: AuthCtx,
   raw: UpdateLocationInput,
 ): { version: number } {
-  const input = parseInput(updateLocationInput, raw);
+  const input = parseAppInput(updateLocationInput, raw);
   return db.transaction((tx) => {
     const { location } = requireLocation(tx, ctx, input.id, "edit");
     assertVersion(location, input.version);
@@ -402,7 +404,7 @@ export function updateLocation(
 // --- Move -----------------------------------------------------------------------
 
 export function moveLocation(db: AppDb, ctx: AuthCtx, raw: MoveLocationInput): { version: number } {
-  const input = parseInput(moveLocationInput, raw);
+  const input = parseAppInput(moveLocationInput, raw);
   return db.transaction((tx) => {
     const { location } = requireLocation(tx, ctx, input.id, "edit");
     assertVersion(location, input.version);
@@ -436,7 +438,7 @@ export function setVisibility(
   ctx: AuthCtx,
   raw: SetVisibilityInput,
 ): { version: number } {
-  const input = parseInput(setVisibilityInput, raw);
+  const input = parseAppInput(setVisibilityInput, raw);
   return db.transaction((tx) => {
     const { location } = requireLocation(tx, ctx, input.id, "manage");
     assertVersion(location, input.version);
@@ -456,13 +458,8 @@ export function setVisibility(
   });
 }
 
-export function listLocationGrants(db: AppDb, ctx: AuthCtx, locationId: string): GrantRow[] {
-  requireLocation(db, ctx, locationId, "manage");
-  return grantRowsFor(db, locationId);
-}
-
 export function setLocationGrant(db: AppDb, ctx: AuthCtx, raw: GrantInput): GrantRow[] {
-  const input = parseInput(grantInput, raw);
+  const input = parseAppInput(grantInput, raw);
   return db.transaction((tx) => {
     const { location } = requireLocation(tx, ctx, input.locationId, "manage");
     checkedPrincipal(tx, input.principalKind, input.principalId);
@@ -503,7 +500,7 @@ export function setLocationGrant(db: AppDb, ctx: AuthCtx, raw: GrantInput): Gran
 }
 
 export function removeLocationGrant(db: AppDb, ctx: AuthCtx, raw: RemoveGrantInput): GrantRow[] {
-  const input = parseInput(removeGrantInput, raw);
+  const input = parseAppInput(removeGrantInput, raw);
   return db.transaction((tx) => {
     const { location } = requireLocation(tx, ctx, input.locationId, "manage");
     const before = grantRowsFor(tx, location.id);
@@ -585,7 +582,7 @@ export function findDuplicates(
   ctx: AuthCtx,
   raw: FindDuplicatesInput,
 ): DuplicateMatch[] {
-  const input = parseInput(findDuplicatesInput, raw);
+  const input = parseAppInput(findDuplicatesInput, raw);
   const normalizedName = normalizeSearchText(input.name);
   const metersPerLon = 111_320 * Math.cos((input.point.lat * Math.PI) / 180);
   const latExpr = visibleLatExpr(ctx);

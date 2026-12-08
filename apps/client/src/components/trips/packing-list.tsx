@@ -1,4 +1,4 @@
-// The trip's packing list (DESIGN §5.5): tick items while packing, add free
+// The trip's packing list: tick items while packing, add free
 // lines or merge one of your own packing templates.
 import { useQuery } from "@tanstack/solid-query";
 import {

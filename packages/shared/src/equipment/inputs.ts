@@ -1,4 +1,4 @@
-// Zod inputs for personal equipment and packing templates (DESIGN §5.5).
+// Zod inputs for personal equipment and packing templates.
 import { z } from "zod";
 import { idSchema } from "../locations/inputs";
 
@@ -12,7 +12,7 @@ export const EQUIPMENT_CATEGORIES = [
   "other",
 ] as const;
 export type EquipmentCategory = (typeof EQUIPMENT_CATEGORIES)[number];
-export const MAX_TEMPLATE_ITEMS = 200;
+const MAX_TEMPLATE_ITEMS = 200;
 
 const name = z.string().trim().min(1).max(120);
 const notes = z.string().trim().max(2000).nullable().optional();

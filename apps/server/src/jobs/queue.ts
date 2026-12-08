@@ -1,4 +1,4 @@
-// `jobs` table as a queue (DESIGN §7). Row states:
+// `jobs` table as a queue. Row states:
 //   pending  done_at NULL, lease NULL/expired    running  done_at NULL, lease live
 //   done     done_at set, no error               dead     done_at + last_error
 // Claim = one UPDATE … RETURNING. `attempts` doubles as the lease token, so a
@@ -7,7 +7,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DbOrTx } from "../db/client";
 import { type Job, jobs } from "../db/schema";
 
-export type EnqueueOptions = { runAt?: Date; delayMs?: number };
+type EnqueueOptions = { runAt?: Date; delayMs?: number };
 
 export function enqueueJob(
   db: DbOrTx,

@@ -1,4 +1,4 @@
-// The one list/search query (DESIGN §5.9), used by the map and /suche.
+// The one list/search query, used by the map and /suche.
 // - FTS5 MATCH for words ≥ 3 chars, `name_sort` prefix for shorter.
 // - Visibility always ANDed in SQL; coordinates from visibleLatExpr/LonExpr.
 // - Same row mapper and id/distance order as listLocations (shared keyset cursor).
@@ -16,7 +16,7 @@ import { and, asc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { visibleLatExpr, visibleLocationsWhere, visibleLonExpr } from "../authz";
 import type { AppDb } from "../db/client";
 import { locations, locationTags, tags } from "../db/schema";
-import { parseInput } from "../locations/errors";
+import { parseAppInput } from "../errors";
 import {
   decodeCursor,
   encodeCursor,
@@ -27,9 +27,9 @@ import { effectiveStatusExpr } from "../locations/status";
 import { locationsFts } from "./fts";
 import { ensureSearchIndex } from "./indexer";
 
-export const SEARCH_MIN_FTS = 3;
+const SEARCH_MIN_FTS = 3;
 
-export type PreparedText = {
+type PreparedText = {
   mode: "all" | "fts" | "prefix";
   /** FTS5 MATCH expression: quoted phrases ANDed, never raw user syntax. */
   match: string | null;
@@ -43,7 +43,7 @@ export type PreparedText = {
  * as plain text and cannot throw or change the query's meaning. Words below
  * the trigram tokenizer's minimum are looked up in name_sort instead.
  */
-export function prepareSearchText(q: string | undefined): PreparedText {
+function prepareSearchText(q: string | undefined): PreparedText {
   const words = normalizeSearchText(q ?? "")
     .split(" ")
     .filter(Boolean);
@@ -87,7 +87,7 @@ function ready(db: AppDb): void {
 /** List locations with the same filters as the map, with full-text `q`. */
 export function searchLocations(db: AppDb, ctx: AuthCtx, raw: ListLocationsInput): LocationList {
   ready(db);
-  const input = parseInput(listLocationsInput, raw);
+  const input = parseAppInput(listLocationsInput, raw);
   const limit = input.limit ?? DEFAULT_PAGE_SIZE;
   const cursor = decodeCursor(input.cursor);
   const conditions: SQL[] = [visibleLocationsWhere(ctx)];
@@ -95,7 +95,7 @@ export function searchLocations(db: AppDb, ctx: AuthCtx, raw: ListLocationsInput
   if (text) conditions.push(text);
   if (input.status?.length) {
     // Filter the EFFECTIVE status in SQL, so `visited` works and no JS pass
-    // over the rows can disagree with the returned status (DESIGN §2).
+    // over the rows can disagree with the returned status.
     const eff = effectiveStatusExpr();
     conditions.push(
       sql`${eff} in (${sql.join(
@@ -131,7 +131,7 @@ export function searchLocations(db: AppDb, ctx: AuthCtx, raw: ListLocationsInput
   }
 
   // Equirectangular approximation in SQL, over the VISIBLE coordinates only:
-  // coordinates always come from the shared expression (DESIGN §3.4 rule 2).
+  // coordinates always come from the shared expression.
   let distSq: SQL | null = null;
   if (input.near) {
     const metersPerLon = 111_320 * Math.cos((input.near.lat * Math.PI) / 180);

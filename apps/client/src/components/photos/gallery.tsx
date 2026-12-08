@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/components/u
 import { cn } from "~/lib/cn";
 import { runPhotoAction } from "./action";
 
-export const GALLERY_PREVIEW = 6;
+const GALLERY_PREVIEW = 6;
 
 export function PhotoGallery(props: {
   photos: SerializedPhoto[];

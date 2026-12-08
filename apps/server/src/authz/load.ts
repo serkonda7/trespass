@@ -1,6 +1,5 @@
 // Loading locations together with the caller's level. "Cannot see" and "does
-// not exist" are the same answer (null / 404, never 403 for invisibility;
-// DESIGN §3.4 rule 9).
+// not exist" are the same answer (null / 404, never 403 for invisibility).
 
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import { and, eq, inArray, or, type SQL } from "drizzle-orm";

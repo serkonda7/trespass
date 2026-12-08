@@ -1,5 +1,5 @@
-// The ONLY place that decides who may see or change a visit (DESIGN §3.3,
-// §3.4 rule 9). Visibility is an SQL predicate over visits JOIN locations;
+// The ONLY place that decides who may see or change a visit.
+// Visibility is an SQL predicate over visits JOIN locations;
 // authors always see their own visits, even when the location became invisible.
 
 import type { AuthCtx } from "@trespass/shared/authz/ctx";

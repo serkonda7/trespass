@@ -1,4 +1,4 @@
-// GET /api/v1/export: streamed ZIP (DESIGN §5.10).
+// GET /api/v1/export: streamed ZIP.
 // - Guests 404, signed out 401. `?ticket=` claims a reserved slot; else acquire.
 // - Busy 429 EXPORT_BUSY/EXPORT_LIMIT; bad ticket 409 EXPORT_TICKET_INVALID.
 // - `export.created` is audited when the stream ends, completed or not.
@@ -11,22 +11,15 @@ import { exportScope } from "../authz";
 import type { AppDb } from "../db/client";
 import type { PhotoStore } from "../photos/storage";
 import { type ExportResult, writeExport } from "./build";
-import { type ExportRegistry, type ExportSlot, getExportRegistry } from "./registry";
+import { type ExportSlot, getExportRegistry } from "./registry";
 import { createProducerStream, ExportAborted } from "./stream";
 
-export const APP_VERSION: string = version;
-
-export type ExportHandlerDeps = {
-  registry?: ExportRegistry;
-  idleTimeoutMs?: number;
-  pageSize?: number;
-  now?: () => Date;
-};
+const APP_VERSION: string = version;
 
 const json = (status: number, error: string) =>
   Response.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
 
-export function fileName(now: Date): string {
+function fileName(now: Date): string {
   const d = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "UTC",
     year: "numeric",
@@ -47,10 +40,9 @@ export async function handleExportRequest(
   ctx: AuthCtx,
   store: PhotoStore,
   request: Request,
-  deps: ExportHandlerDeps = {},
 ): Promise<Response> {
   if (exportScope(ctx) === "none") return json(404, "NOT_FOUND");
-  const registry = deps.registry ?? getExportRegistry();
+  const registry = getExportRegistry();
   const ticket = new URL(request.url).searchParams.get("ticket");
   let slot: ExportSlot;
   if (ticket) {
@@ -62,7 +54,7 @@ export async function handleExportRequest(
     if (typeof got === "string") return json(429, got);
     slot = got;
   }
-  const now = deps.now?.() ?? new Date();
+  const now = new Date();
   const name = fileName(now);
 
   const body = createProducerStream(
@@ -75,7 +67,6 @@ export async function handleExportRequest(
           ctx,
           store,
           now,
-          pageSize: deps.pageSize,
           progress: slot.progress,
           appVersion: APP_VERSION,
         });
@@ -98,7 +89,7 @@ export async function handleExportRequest(
         }
       }
     },
-    { signal: request.signal, idleTimeoutMs: deps.idleTimeoutMs },
+    { signal: request.signal },
   );
 
   return new Response(body, {

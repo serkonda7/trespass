@@ -1,6 +1,6 @@
-// The ONLY place that decides who may see or change a trip (DESIGN §3.5,
-// §5.5). A trip is visible to its owner, to the app users listed as its people
-// and to admins. Seeing a trip never grants anything on its stops: every stop
+// The ONLY place that decides who may see or change a trip.
+// A trip is visible to its owner, to the app users listed as its people and
+// to admins. Seeing a trip never grants anything on its stops: every stop
 // still goes through visibleLocationsWhere and serializeLocation.
 import type { AuthCtx } from "@trespass/shared/authz/ctx";
 import { and, eq, or, type SQL, sql } from "drizzle-orm";

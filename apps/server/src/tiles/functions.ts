@@ -1,5 +1,5 @@
 // Admin-only server functions for tile regions. They only ENQUEUE jobs: the
-// worker does all extraction and writes tiles.sqlite (DESIGN §10).
+// worker does all extraction and writes tiles.sqlite.
 import { createServerFn } from "@tanstack/solid-start";
 import { z } from "zod";
 import { roleMiddleware } from "../auth/middleware";

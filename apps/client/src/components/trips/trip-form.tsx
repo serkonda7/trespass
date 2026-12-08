@@ -1,4 +1,4 @@
-// Create/edit form for trips (DESIGN §5.5): title, dates, people, emergency
+// Create/edit form for trips: title, dates, people, emergency
 // contact, notes and — when editing — status and the trip report (Markdown).
 import { hasCoordinateLikeText } from "@trespass/shared/geo/coord-leak";
 import type { PrincipalOption } from "@trespass/shared/locations/types";

@@ -26,7 +26,7 @@ function berlinOffsetMs(at: number): number {
 }
 
 /** The instant at which the Berlin clock shows `hour:minute` on `day` ('YYYY-MM-DD'). */
-export function berlinTime(day: string, hour: number, minute = 0): Date {
+function berlinTime(day: string, hour: number, minute = 0): Date {
   const wall = Date.parse(`${day}T00:00:00Z`) + (hour * 60 + minute) * 60_000;
   let t = wall - berlinOffsetMs(wall);
   t = wall - berlinOffsetMs(t);
@@ -38,16 +38,4 @@ export function nextDailyInBerlin(now: Date, hour: number, minute = 0): Date {
   const today = isoDayInBerlin(now);
   const at = berlinTime(today, hour, minute);
   return at > now ? at : berlinTime(addDays(today, 1), hour, minute);
-}
-
-/** The next `weekday` (0 = Sunday … 6 = Saturday) at `hour:minute` Berlin time after `now`. */
-export function nextWeeklyInBerlin(now: Date, weekday: number, hour: number, minute = 0): Date {
-  const today = isoDayInBerlin(now);
-  for (let i = 0; i <= 7; i++) {
-    const day = addDays(today, i);
-    if (new Date(`${day}T12:00:00Z`).getUTCDay() !== weekday) continue;
-    const at = berlinTime(day, hour, minute);
-    if (at > now) return at;
-  }
-  return berlinTime(addDays(today, 7), hour, minute);
 }

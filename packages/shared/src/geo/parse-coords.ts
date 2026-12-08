@@ -115,7 +115,7 @@ const OLC_MAX_DIGITS = 15;
  * (separator before position 8) and padded codes are rejected: both need a
  * reference location, which this parser does not have.
  */
-export function decodeOpenLocationCode(code: string): Point | null {
+function decodeOpenLocationCode(code: string): Point | null {
   const s = code.trim().toUpperCase();
   const plus = s.indexOf("+");
   if (plus !== 8 || s.lastIndexOf("+") !== plus) return null;

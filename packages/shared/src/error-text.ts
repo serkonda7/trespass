@@ -55,6 +55,13 @@ const TEXT: Record<string, () => string> = {
   VERSION_CONFLICT: m.locations_error_version_conflict,
   INVALID_INPUT: m.locations_error_invalid_input,
   CURSOR_INVALID: m.locations_error_cursor,
+  CATEGORY_INVALID: m.locations_error_category,
+  COORDS_INVALID: m.locations_error_coords,
+  GRANT_INVALID: m.locations_error_grant,
+  GRANT_ABOVE_CEILING: m.locations_error_grant_ceiling,
+  PRINCIPAL_NOT_FOUND: m.locations_error_principal_not_found,
+  PRINCIPAL_DISABLED: m.locations_error_principal_disabled,
+  TAG_INVALID: m.locations_error_tag,
 };
 
 export function errorCode(err: unknown): string | undefined {

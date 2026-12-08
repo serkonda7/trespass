@@ -15,7 +15,7 @@ const VERSION_DEFAULT = 20;
 /** "made by": 3 = Unix (so the external attributes carry a file mode), spec 4.5. */
 const MADE_BY = (3 << 8) | VERSION_ZIP64;
 
-export type ZipOut = (chunk: Uint8Array) => Promise<void>;
+type ZipOut = (chunk: Uint8Array) => Promise<void>;
 
 type CentralRecord = {
   name: Uint8Array;
@@ -28,7 +28,7 @@ type CentralRecord = {
   localZip64: boolean;
 };
 
-export type EntryResult = { size: number; compressed: number; crc: number };
+type EntryResult = { size: number; compressed: number; crc: number };
 
 const enc = new TextEncoder();
 
@@ -86,7 +86,7 @@ class Bytes {
   }
 }
 
-export type ZipEntry = {
+type ZipEntry = {
   /** Appends bytes to the entry (CRC and sizes are tracked). */
   write(data: Uint8Array): Promise<void>;
   /** Ends the entry: flushes the compressor, writes the data descriptor. */

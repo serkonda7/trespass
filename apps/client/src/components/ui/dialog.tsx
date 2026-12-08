@@ -6,8 +6,6 @@ import { IconX } from "~/components/ui/icons";
 import { cn } from "~/lib/cn";
 
 export const Dialog = DialogPrimitive.Root;
-export const DialogTrigger = DialogPrimitive.Trigger;
-export const DialogCloseButton = DialogPrimitive.CloseButton;
 
 type ContentProps<T extends ValidComponent = "div"> = DialogPrimitive.DialogContentProps<T> & {
   class?: string;

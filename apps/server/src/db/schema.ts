@@ -1,4 +1,4 @@
-// Drizzle schema (DESIGN §9). After editing, run `bun run db:generate`
+// Drizzle schema. After editing, run `bun run db:generate`
 // and commit the generated SQL in ./drizzle. Timestamps are integer milliseconds
 // (Drizzle `timestamp_ms` -> Date). Ids are UUIDv7 (Bun.randomUUIDv7).
 // Stages add their domain tables here; every edit is followed by `bun run db:generate`.
@@ -19,7 +19,7 @@ import {
 
 export const ROLES = ["admin", "member", "guest"] as const;
 export const PRINCIPAL_KINDS = ["user", "group"] as const;
-/** Stored statuses; `visited` is derived from visits (DESIGN §2). */
+/** Stored statuses; `visited` is derived from visits. */
 export const LOCATION_STATUSES = [
   "idea",
   "researched",
@@ -225,7 +225,7 @@ export const invites = sqliteTable(
 );
 
 // --- Places -----------------------------------------------------------------
-/** Seeded and admin-editable category (DESIGN §2). Keys are stable identifiers. */
+/** Seeded and admin-editable category. Keys are stable identifiers. */
 export const categories = sqliteTable("categories", {
   id: id(),
   key: text("key").notNull().unique(),
@@ -234,7 +234,7 @@ export const categories = sqliteTable("categories", {
   sort: integer("sort").notNull().default(0),
 });
 
-/** One abandoned place (DESIGN §4). `lat/lon` is the exact point. */
+/** One abandoned place. `lat/lon` is the exact point. */
 export const locations = sqliteTable(
   "locations",
   {
@@ -323,7 +323,7 @@ export const locationTags = sqliteTable(
 );
 
 // --- Journal ----------------------------------------------------------------
-/** Structured conditions of one visit (DESIGN §5.2). Stored as JSON. */
+/** Structured conditions of one visit. Stored as JSON. */
 export type VisitConditions = {
   access?: (typeof VISIT_ACCESS)[number];
   securitySeen?: boolean;
@@ -368,7 +368,7 @@ export const visits = sqliteTable(
   ],
 );
 
-/** People on a visit: either a user or a free name (DESIGN §9, §5.2). */
+/** People on a visit: either a user or a free name. */
 export const visitPeople = sqliteTable(
   "visit_people",
   {
@@ -387,7 +387,7 @@ export const visitPeople = sqliteTable(
 
 // --- Photos -----------------------------------------------------------------
 /**
- * One photo (DESIGN §5.3). Others get only derivatives. `exif` keeps
+ * One photo. Others get only derivatives. `exif` keeps
  * camera/lens/exposure (never GPS or serials); GPS has its own columns.
  * Matching only suggests a location/visit.
  */
@@ -432,7 +432,7 @@ export const photos = sqliteTable(
 
 // --- History and sources ---------------------------------------------------
 /**
- * Dated facts (DESIGN §5.4). Dates are ISO prefixes by precision
+ * Dated facts. Dates are ISO prefixes by precision
  * ('YYYY-MM-DD' | 'YYYY-MM' | 'YYYY'), so they sort as text. Drafts need `edit`.
  */
 export const history = sqliteTable(
@@ -484,7 +484,7 @@ export const sources = sqliteTable(
 );
 
 // --- Comments ---------------------------------------------------------------
-/** Comments (DESIGN §5.4): exactly one target column, cascading. Deleted = empty body, row kept. */
+/** Comments: exactly one target column, cascading. Deleted = empty body, row kept. */
 export const comments = sqliteTable(
   "comments",
   {
@@ -517,7 +517,7 @@ export const comments = sqliteTable(
 );
 
 // --- Equipment and trips ----------------------------------------------------
-/** Personal gear (DESIGN §5.5). Private to its owner. */
+/** Personal gear. Private to its owner. */
 export const equipment = sqliteTable(
   "equipment",
   {
@@ -571,7 +571,7 @@ export type EmergencyContact =
   | { name: string; email?: string | null; ntfyTopic?: string | null };
 
 /**
- * A planned or completed outing (DESIGN §5.5). Visible to its owner, its
+ * A planned or completed outing. Visible to its owner, its
  * people (app users) and admins. Stops show only locations the viewer can see.
  */
 export const trips = sqliteTable(
@@ -651,7 +651,7 @@ export const tripChecklist = sqliteTable(
 
 // --- Map tiles --------------------------------------------------------------
 /**
- * One extracted tile region (DESIGN §7). The box is shown rounded only; it may
+ * One extracted tile region. The box is shown rounded only; it may
  * cross the antimeridian (minLon > maxLon). Tiles live in TILES_PATH.
  */
 export const tileRegions = sqliteTable(
@@ -720,45 +720,21 @@ export const jobs = sqliteTable(
 // --- Row types --------------------------------------------------------------
 export type Settings = typeof settings.$inferSelect;
 export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
-export type Session = typeof sessions.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
-export type Passkey = typeof passkeys.$inferSelect;
-export type Group = typeof groups.$inferSelect;
-export type NewGroup = typeof groups.$inferInsert;
-export type GroupMember = typeof groupMembers.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
-export type NewInvite = typeof invites.$inferInsert;
 export type Event = typeof events.$inferSelect;
-export type NewEvent = typeof events.$inferInsert;
 export type Job = typeof jobs.$inferSelect;
-export type NewJob = typeof jobs.$inferInsert;
 export type Category = typeof categories.$inferSelect;
-export type NewCategory = typeof categories.$inferInsert;
 export type Location = typeof locations.$inferSelect;
 export type NewLocation = typeof locations.$inferInsert;
 export type LocationGrant = typeof locationGrants.$inferSelect;
-export type NewLocationGrant = typeof locationGrants.$inferInsert;
-export type Tag = typeof tags.$inferSelect;
-export type LocationTag = typeof locationTags.$inferSelect;
-export type Visit = typeof visits.$inferSelect;
-export type NewVisit = typeof visits.$inferInsert;
 export type VisitPersonRow = typeof visitPeople.$inferSelect;
 export type NewVisitPerson = typeof visitPeople.$inferInsert;
 export type Photo = typeof photos.$inferSelect;
-export type NewPhoto = typeof photos.$inferInsert;
 export type HistoryRow = typeof history.$inferSelect;
-export type NewHistory = typeof history.$inferInsert;
 export type SourceRow = typeof sources.$inferSelect;
 export type NewSource = typeof sources.$inferInsert;
 export type CommentRow = typeof comments.$inferSelect;
-export type NewComment = typeof comments.$inferInsert;
 export type EquipmentRow = typeof equipment.$inferSelect;
-export type PackTemplateRow = typeof packTemplates.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
-export type NewTrip = typeof trips.$inferInsert;
-export type TripStopRow = typeof tripStops.$inferSelect;
-export type TripPersonRow = typeof tripPeople.$inferSelect;
-export type TripChecklistRow = typeof tripChecklist.$inferSelect;
 export type TileRegion = typeof tileRegions.$inferSelect;
-export type NewTileRegion = typeof tileRegions.$inferInsert;

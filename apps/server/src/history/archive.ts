@@ -6,13 +6,8 @@ import { sources } from "../db/schema";
 import { getEnv } from "../env";
 import type { JobContext } from "../jobs/worker";
 
-export const ARCHIVE_USER_AGENT = "trespass/0.1";
+const ARCHIVE_USER_AGENT = "trespass/0.1";
 export const ARCHIVE_MAX_ATTEMPTS = 3;
-
-export type ArchiveFetch = (
-  url: string,
-  init?: { headers?: Record<string, string>; signal?: AbortSignal; redirect?: "follow" },
-) => Promise<Response>;
 
 export const archiveEnabled = (): boolean => getEnv().ARCHIVE === "on";
 
@@ -28,15 +23,11 @@ function snapshotFrom(value: string | null | undefined): string | null {
  * Asks the Wayback Machine to save `url` and returns the snapshot URL. Falls
  * back to the closest existing snapshot when the save answer has none.
  */
-export async function requestArchive(
-  url: string,
-  deps: { fetch?: ArchiveFetch; signal?: AbortSignal } = {},
-): Promise<string> {
-  const doFetch = deps.fetch ?? (fetch as ArchiveFetch);
+async function requestArchive(url: string, signal?: AbortSignal): Promise<string> {
   const headers = { "User-Agent": ARCHIVE_USER_AGENT };
-  const save = await doFetch(`https://web.archive.org/save/${url}`, {
+  const save = await fetch(`https://web.archive.org/save/${url}`, {
     headers,
-    signal: deps.signal,
+    signal,
     redirect: "follow",
   });
   const fromSave =
@@ -45,9 +36,9 @@ export async function requestArchive(
     snapshotFrom(save.url);
   if (fromSave) return fromSave;
 
-  const lookup = await doFetch(
+  const lookup = await fetch(
     `https://archive.org/wayback/available?url=${encodeURIComponent(url)}`,
-    { headers, signal: deps.signal },
+    { headers, signal },
   );
   if (lookup.ok) {
     const body = (await lookup.json()) as {
@@ -60,7 +51,7 @@ export async function requestArchive(
   throw new Error(`archive.org returned ${save.status} without a snapshot`);
 }
 
-export type ArchivePayload = { sourceId: string };
+type ArchivePayload = { sourceId: string };
 
 const isPayload = (v: unknown): v is ArchivePayload =>
   Boolean(v) && typeof (v as ArchivePayload).sourceId === "string";
@@ -69,11 +60,7 @@ const isPayload = (v: unknown): v is ArchivePayload =>
  * The `sources.archive` handler. Idempotent: does nothing unless the source
  * still exists and is pending. The last failed attempt marks it `failed`.
  */
-export async function handleArchiveSource(
-  payload: unknown,
-  ctx: JobContext,
-  deps: { fetch?: ArchiveFetch } = {},
-): Promise<void> {
+export async function handleArchiveSource(payload: unknown, ctx: JobContext): Promise<void> {
   if (!isPayload(payload)) return;
   const row = ctx.db
     .select({ url: sources.url, status: sources.archiveStatus })
@@ -86,7 +73,7 @@ export async function handleArchiveSource(
     return;
   }
   try {
-    const archivedUrl = await requestArchive(row.url, { fetch: deps.fetch, signal: ctx.signal });
+    const archivedUrl = await requestArchive(row.url, ctx.signal);
     if (ctx.signal.aborted) return;
     setArchive(ctx.db, payload.sourceId, { archiveStatus: "done", archivedUrl });
   } catch (err) {

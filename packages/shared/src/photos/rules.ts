@@ -2,26 +2,9 @@
 // The server decides the type by magic bytes (../mime-sniff.ts).
 import type { PhotoSize } from "./types";
 
-/** Caddy allows 110 MB request bodies (DESIGN §5.3); one file per request. */
+/** Caddy allows 110 MB request bodies; one file per request. */
 export const MAX_BODY_BYTES = 105_000_000;
 export const MAX_FILE_BYTES = 100_000_000;
-
-/** Decoded image size limit (decompression bombs): 80 MP. */
-export const MAX_INPUT_PIXELS = 80_000_000;
-
-export const PHOTO_ERRORS = [
-  "PHOTO_NOT_FOUND",
-  "PHOTO_FORBIDDEN",
-  "PHOTO_TYPE_UNSUPPORTED",
-  "PHOTO_TOO_LARGE",
-  "PHOTO_EMPTY",
-  "PHOTO_IMAGE_INVALID",
-  "PHOTO_BAD_REQUEST",
-  "PHOTO_ORDER_INVALID",
-  "PHOTO_ASSIGN_INVALID",
-  "NOT_AUTHENTICATED",
-] as const;
-export type PhotoErrorCode = (typeof PHOTO_ERRORS)[number];
 
 /** Client-side hint only; the server sniffs the actual bytes. */
 export const ACCEPT_ATTR_BASE = "image/jpeg,image/png,image/webp,image/avif";

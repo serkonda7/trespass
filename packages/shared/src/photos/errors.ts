@@ -17,10 +17,7 @@ const TEXT: Record<string, () => string> = {
   SERVER: m.error_generic,
 };
 
-export const photoErrorCode = (err: unknown): string | undefined =>
-  err instanceof Error ? err.message : typeof err === "string" ? err : undefined;
-
 export function photoErrorText(err: unknown): string {
-  const code = photoErrorCode(err);
+  const code = err instanceof Error ? err.message : typeof err === "string" ? err : undefined;
   return (code && TEXT[code]?.()) || m.error_generic();
 }

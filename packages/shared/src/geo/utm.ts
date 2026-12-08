@@ -31,7 +31,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 const deg = (r: number) => (r * 180) / Math.PI;
 const centralMeridian = (zone: number) => zone * 6 - 183;
 
-export type Utm = { zone: number; band: string; easting: number; northing: number };
+type Utm = { zone: number; band: string; easting: number; northing: number };
 
 /** Zone incl. the Norway (32V) and Svalbard (31X–37X) exceptions. */
 function zoneFor(lat: number, lon: number): number {
@@ -53,7 +53,7 @@ function bandRange(band: string): [number, number] | null {
 }
 
 /** WGS84 → UTM, or null outside 80°S–84°N (UPS territory). */
-export function toUtm({ lat, lon }: Point): Utm | null {
+function toUtm({ lat, lon }: Point): Utm | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   if (lat < LAT_MIN || lat > LAT_MAX || lon < -180 || lon > 180) return null;
   const zone = zoneFor(lat, lon);
@@ -76,7 +76,7 @@ export function toUtm({ lat, lon }: Point): Utm | null {
 }
 
 /** UTM → WGS84, or null when the values are out of range or off their band. */
-export function fromUtm({ zone, band, easting, northing }: Utm): Point | null {
+function fromUtm({ zone, band, easting, northing }: Utm): Point | null {
   const range = bandRange(band.toUpperCase());
   if (!range || !Number.isInteger(zone) || zone < 1 || zone > 60) return null;
   if (!(easting >= 100_000 && easting < 1_000_000)) return null;

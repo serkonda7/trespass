@@ -21,7 +21,7 @@ export class UserInputError extends Error {
   }
 }
 
-export type CreateUserInput = {
+type CreateUserInput = {
   username: string;
   password: string;
   displayName: string;
@@ -31,7 +31,7 @@ export type CreateUserInput = {
 };
 
 /** Validated input with the password already hashed; insert with insertPreparedUser(). */
-export type PreparedUser = {
+type PreparedUser = {
   username: string;
   displayUsername: string;
   displayName: string;
@@ -41,20 +41,20 @@ export type PreparedUser = {
   passwordHash: string;
 };
 
-export const DISPLAY_NAME_MAX_LENGTH = 60;
+const DISPLAY_NAME_MAX_LENGTH = 60;
 
 export function normalizeUsername(username: string): string {
   return username.trim().toLowerCase();
 }
 
 /** Validates a display name; returns the trimmed value. */
-export function validateDisplayName(displayName: string): string {
+function validateDisplayName(displayName: string): string {
   const v = displayName.trim();
   if (!v || v.length > DISPLAY_NAME_MAX_LENGTH) throw new UserInputError("DISPLAY_NAME_REQUIRED");
   return v;
 }
 
-export function validatePassword(password: string) {
+function validatePassword(password: string) {
   if (password.length < PASSWORD_MIN_LENGTH) throw new UserInputError("PASSWORD_TOO_SHORT");
   if (password.length > PASSWORD_MAX_LENGTH) throw new UserInputError("PASSWORD_TOO_LONG");
 }
@@ -106,16 +106,6 @@ export function insertPreparedUser(tx: DbOrTx, p: PreparedUser): User {
   return user;
 }
 
-/**
- * Creates a user with a password credential that Better Auth's
- * `/sign-in/username` accepts. Usernames are stored lowercase.
- * Throws UserInputError for invalid input.
- */
-export async function createUserWithPassword(db: AppDb, input: CreateUserInput): Promise<User> {
-  const prepared = await prepareUser(input);
-  return db.transaction((tx) => insertPreparedUser(tx, prepared));
-}
-
 /** Validates and hashes a new password (async part of a password change). */
 export async function hashNewPassword(password: string): Promise<string> {
   validatePassword(password);
@@ -138,22 +128,9 @@ export function storePasswordHash(db: DbOrTx, userId: string, hash: string) {
   }
 }
 
-/** Replaces the password credential (admin reset, DESIGN §8.6). */
-export async function setUserPassword(db: DbOrTx, userId: string, password: string) {
-  storePasswordHash(db, userId, await hashNewPassword(password));
-}
-
 /** Ends every session of a user (they must sign in again). */
 export function endUserSessions(db: DbOrTx, userId: string) {
   db.delete(sessions).where(eq(sessions.userId, userId)).run();
-}
-
-/** Disables a user and ends all of their sessions. */
-export function disableUser(db: AppDb, userId: string) {
-  db.transaction((tx) => {
-    tx.update(users).set({ disabledAt: new Date() }).where(eq(users.id, userId)).run();
-    tx.delete(sessions).where(eq(sessions.userId, userId)).run();
-  });
 }
 
 /** Changes a user's display name. */
@@ -161,10 +138,6 @@ export function updateDisplayName(db: AppDb, userId: string, raw: string): strin
   const displayName = validateDisplayName(raw);
   db.update(users).set({ displayName }).where(eq(users.id, userId)).run();
   return displayName;
-}
-
-export function enableUser(db: AppDb, userId: string) {
-  db.update(users).set({ disabledAt: null }).where(eq(users.id, userId)).run();
 }
 
 /**

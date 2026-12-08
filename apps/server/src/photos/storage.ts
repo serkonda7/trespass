@@ -21,13 +21,13 @@ const SHA_RE = /^[0-9a-f]{64}$/;
 
 export const isSha256 = (s: string) => SHA_RE.test(s);
 
-export function sha256Hex(bytes: Uint8Array): string {
+function sha256Hex(bytes: Uint8Array): string {
   return new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 }
 
 export type PhotoStore = ReturnType<typeof createPhotoStore>;
 
-export function createPhotoStore(rootDir: string) {
+function createPhotoStore(rootDir: string) {
   const root = resolve(rootDir);
   const tmpDir = join(root, "tmp");
 

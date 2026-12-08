@@ -1,13 +1,13 @@
 // Domain errors of the v1.1 services (history, comments, equipment, trips).
 // The message is "CODE" or "CODE:detail"; shared/error-text.ts maps the code to
 // German. Invisible and missing records are always the same 404 code, never
-// a 403 (DESIGN §3.4 rule 9).
+// a 403.
 import type { z } from "zod";
 import { HttpError } from "./auth/context";
 
 export class AppError extends HttpError {
   constructor(
-    status: 403 | 404 | 409 | 422,
+    status: 400 | 403 | 404 | 409 | 413 | 415 | 422,
     public readonly code: string,
     public readonly detail?: string,
   ) {

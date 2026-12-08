@@ -16,7 +16,6 @@ import { heicSupported } from "./process";
 import {
   assignPhoto,
   deletePhoto,
-  getPhoto,
   listPhotos,
   reorderPhotos,
   setCoverPhoto,
@@ -27,11 +26,6 @@ export const listPhotosFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(listPhotosInput)
   .handler(({ context: { ctx }, data }) => listPhotos(getDb(), ctx, data));
-
-export const getPhotoFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator(photoIdInput)
-  .handler(({ context: { ctx }, data }) => getPhoto(getDb(), ctx, data));
 
 export const updatePhotoFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

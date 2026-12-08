@@ -15,9 +15,9 @@ export type StoredLocationStatus = Exclude<LocationStatus, "visited">;
 export type Visibility = "private" | "friends";
 export type FriendsLevel = "view" | "contribute";
 export type LocationGrantLevel = "view" | "contribute" | "edit" | "manage";
-export type PrincipalKind = "user" | "group";
-export type LocationLevel = "none" | "view" | "contribute" | "edit" | "manage";
-export type VisibleLocationLevel = Exclude<LocationLevel, "none">;
+type PrincipalKind = "user" | "group";
+type LocationLevel = "none" | "view" | "contribute" | "edit" | "manage";
+type VisibleLocationLevel = Exclude<LocationLevel, "none">;
 
 export type LocationPermissions = {
   canContribute: boolean;

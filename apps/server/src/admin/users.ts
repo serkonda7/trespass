@@ -1,4 +1,4 @@
-// Admin → users (DESIGN §3.5): list, change role, disable/enable, reset password.
+// Admin → users: list, change role, disable/enable, reset password.
 // Every operation checks the admin role itself, so it is safe no matter which
 // server function or route calls it. Guards: the last active admin cannot be
 // demoted or disabled, and nobody can disable themselves.
@@ -132,7 +132,7 @@ export function setUserDisabled(
   });
 }
 
-/** Admin sets a new password (DESIGN §8.6); all of that user's sessions end. */
+/** Admin sets a new password; all of that user's sessions end. */
 export async function resetUserPassword(
   db: AppDb,
   ctx: AuthCtx,

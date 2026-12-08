@@ -1,4 +1,4 @@
-// The "Geschichte" tab (DESIGN §5.4): dated facts with sources. Drafts and all
+// The "Geschichte" tab: dated facts with sources. Drafts and all
 // permission flags come from the server; editors (`edit`) create, change,
 // approve and delete entries. Sources link out with rel=noopener noreferrer.
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
@@ -77,7 +77,7 @@ const sourcesPayload = (rows: SourceRow[]) =>
     }));
 
 /** Input type for one precision: date, month or a four-digit year. */
-export function DateInput(props: {
+function DateInput(props: {
   id: string;
   precision: HistoryPrecision;
   value: string;

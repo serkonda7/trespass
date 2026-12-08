@@ -5,7 +5,7 @@ import { servePhoto } from "@trespass/server/photos/serve";
 import { getPhotoStore } from "@trespass/server/photos/storage";
 
 // GET /files/:photoId?size=400|1600|2560|original (default 1600). Authorized
-// file access (DESIGN §5.3): 404 for invisible photos and for originals the
+// file access: 404 for invisible photos and for originals the
 // caller may not see. No static file route may bypass this handler.
 export const Route = createFileRoute("/files/$photoId")({
   server: {

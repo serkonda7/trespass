@@ -1,6 +1,6 @@
 // Shared output shapes for photos. No server-only imports here. GPS and the
 // suggestion are absent only when the photo has no usable GPS. The original URL
-// stays private to the uploader and admins (DESIGN §3.5 rule 6).
+// stays private to the uploader and admins.
 
 /** Stored EXIF is reduced to this allow-list — never GPS, serials or software. */
 export type PhotoExifData = {
@@ -15,7 +15,7 @@ export type PhotoExifData = {
 export type PhotoSize = 400 | 1600 | 2560;
 export const PHOTO_SIZES: readonly PhotoSize[] = [400, 1600, 2560];
 
-export type PhotoStatus = "processing" | "ready" | "failed";
+type PhotoStatus = "processing" | "ready" | "failed";
 
 export type PhotoSuggestion = {
   locationId: string;
@@ -25,7 +25,7 @@ export type PhotoSuggestion = {
 };
 
 /** What the client may do with the photo (server-computed). */
-export type PhotoPermissions = {
+type PhotoPermissions = {
   canEdit: boolean;
   canDelete: boolean;
   canAssign: boolean;

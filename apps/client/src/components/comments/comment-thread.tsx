@@ -1,4 +1,4 @@
-// Threaded comments under a location, visit or photo (DESIGN §5.4). The list
+// Threaded comments under a location, visit or photo. The list
 // and every permission flag come from the server; `bodyHtml` is sanitized
 // there before it reaches innerHTML. Text that looks like coordinates warns
 // when the target is shared with friends (§3.4 rule 8).

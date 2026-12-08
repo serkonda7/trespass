@@ -6,9 +6,9 @@ import type { JobContext } from "../jobs/worker";
 import { reindexLocations } from "../search/indexer";
 import { geocodeEnabled, reverseGeocode } from "./reverse";
 
-export type ReverseGeocodePayload = { locationId: string; lat: number; lon: number };
+type ReverseGeocodePayload = { locationId: string; lat: number; lon: number };
 
-export function isReverseGeocodePayload(value: unknown): value is ReverseGeocodePayload {
+function isReverseGeocodePayload(value: unknown): value is ReverseGeocodePayload {
   if (!value || typeof value !== "object") return false;
   const p = value as Record<string, unknown>;
   return (
@@ -29,10 +29,7 @@ export async function handleReverseGeocode(payload: unknown, ctx: JobContext): P
     .get();
   if (!current || (current.country && current.adminArea)) return;
 
-  const result = await reverseGeocode(
-    { lat: payload.lat, lon: payload.lon },
-    { signal: ctx.signal },
-  );
+  const result = await reverseGeocode({ lat: payload.lat, lon: payload.lon }, ctx.signal);
   if (ctx.signal.aborted) return;
   ctx.db.transaction((tx) => {
     const fresh = tx

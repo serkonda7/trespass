@@ -5,12 +5,12 @@ import { notFound } from "@tanstack/solid-router";
 import type { Role } from "@trespass/shared/authz/ctx";
 import { m } from "@trespass/shared/paraglide/messages";
 
-export type AdminSection = { to: string; label: () => string; roles: readonly Role[] };
+type AdminSection = { to: string; label: () => string; roles: readonly Role[] };
 
 const ADMIN: readonly Role[] = ["admin"];
 const EXPORT_ROLES: readonly Role[] = ["admin", "member"];
 
-export const ADMIN_SECTIONS: readonly AdminSection[] = [
+const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/users", label: m.admin_nav_users, roles: ADMIN },
   { to: "/admin/invites", label: m.admin_nav_invites, roles: ADMIN },
   { to: "/admin/groups", label: m.admin_nav_groups, roles: ADMIN },

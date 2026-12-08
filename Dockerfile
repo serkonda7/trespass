@@ -29,7 +29,7 @@ COPY packages/shared/package.json packages/shared/
 RUN bun install --frozen-lockfile --production
 
 FROM oven/bun:1.4.4-slim
-# go-pmtiles CLI for the worker (DESIGN §7/§10). Pinned release; the tarball's
+# go-pmtiles CLI for the worker. Pinned release; the tarball's
 # sha256 was computed from the pinned Linux_x86_64 asset on 2026-11-18 (that
 # release publishes no checksums file). Bump version AND hash together.
 ARG PMTILES_VERSION=1.31.2

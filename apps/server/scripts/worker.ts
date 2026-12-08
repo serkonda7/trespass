@@ -1,4 +1,4 @@
-// Standalone job worker (DESIGN §10): `bun run worker`.
+// Standalone job worker: `bun run worker`.
 // The web process only validates env, migrates and serves requests; jobs are
 // claimed and run here, in a separate process against the same WAL database.
 // Handlers must be idempotent: a crash re-runs the interrupted job.

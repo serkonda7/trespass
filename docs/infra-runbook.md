@@ -2,7 +2,7 @@
 
 **Goal**: "Hallo" page + MapLibre map at `https://lp.example.de` — real
 certificate, Tailscale only (me + shared friends, not on Hausmeister), tested
-backups. See DESIGN.md §8.
+backups.
 
 - **Requires** Hausmeister Phase 0 on the same VPS (deSEC account, Docker, ufw,
   host Tailscale SSH). Shared steps link to its runbook.
@@ -17,7 +17,7 @@ Copy Hausmeister's `deploy/` and change:
 
 | File | Change |
 | --- | --- |
-| `compose.yaml` | `name: trespass`; tailscale `hostname: trespass`, `--advertise-tags=tag:trespass`; add the `worker` service (same image, `bun run worker`, same `./data`); `mem_limit` on every service (DESIGN §8.4) |
+| `compose.yaml` | `name: trespass`; tailscale `hostname: trespass`, `--advertise-tags=tag:trespass`; add the `worker` service (same image, `bun run worker`, same `./data`); `mem_limit` on every service |
 | `Caddyfile` | `request_body max_size 110MB` (photos); everything else stays as it is |
 | `litestream.yml`, `.env.backup.example` | New bucket name |
 | `.env.example` | `DOMAIN=lp.example.de`; add `VAPID_*`, `SMTP_URL`, `NTFY_URL`, `HEALTHCHECK_URL` |
@@ -25,7 +25,7 @@ Copy Hausmeister's `deploy/` and change:
 | `check-dns.sh` | Make the test record name a parameter |
 | `host/install-timers.sh`, `backup-uploads.sh`, `restore-test.sh` | Unit names `trespass-*`; backup at **04:15**, restore test on the 2nd of the month at 05:00; the restore test compares location and photo counts; path `/opt/trespass` |
 | `host/bootstrap.sh` | **Not needed**, the host is already set up |
-| `host/tailscale-policy.hujson` | Keep **one** policy file for the tailnet, in the Hausmeister repo or a separate infra repo, with the additions from DESIGN §8.3 |
+| `host/tailscale-policy.hujson` | Keep **one** policy file for the tailnet, in the Hausmeister repo or a separate infra repo, with the `tag:trespass` owner, grants and tests |
 
 ## 1. Zone `lp.example.de` at deSEC + restricted token (~5 min)
 
@@ -55,7 +55,7 @@ All green except A (step 7). Re-run Hausmeister's `check-dns.sh` too.
 ## 4. Tailscale 🧑
 
 1. _Access controls_: add `tag:trespass` to `tagOwners` and the grants and tests
-   from DESIGN §8.3. Save; the tests must pass.
+   for the tailnet. Save; the tests must pass.
 2. _Keys_: a **non-reusable**, pre-approved auth key, tag `tag:trespass`, expiring in 1 day.
 
 ## 5. VPS check 🧑
@@ -67,7 +67,7 @@ free -h; df -h /opt; nproc
 docker stats --no-stream            # Hausmeister's current use
 ```
 
-- < 4 GB RAM → upgrade the Strato plan (DESIGN §8.4).
+- < 4 GB RAM → upgrade the Strato plan.
 - Disk < year-one photos + ~10 GB tiles → add a volume for `data/uploads`.
 - Optional: `mem_limit` on Hausmeister's containers.
 
@@ -120,8 +120,8 @@ docker compose exec app bun -e '<checks>'
 | Check | Expected |
 | --- | --- |
 | SQLite version ≥ 3.45, FTS5 `trigram remove_diacritics` works | required |
-| R\*Tree module available | nice to have (DESIGN §9 notes) |
-| `sharp` loads; HEIC decode | HEIC: note yes or no; DESIGN §5.3 follows the result |
+| R\*Tree module available | nice to have |
+| `sharp` loads; HEIC decode | HEIC: note yes or no |
 | `exifr` reads GPS from a sample JPEG | required |
 | `pmtiles` CLI present in the worker image | required |
 | Offline time-zone lookup for (35.68, 139.69) → `Asia/Tokyo` | required |
@@ -131,7 +131,7 @@ docker compose exec app bun -e '<checks>'
 1. Note the newest Protomaps daily build date.
 2. Worker container: extract **world z0–6**, note the size.
 3. Extract **two 20 × 20 km boxes at z7–15** (urban, rural). Sizes set the
-   default `tile_budget_mb` (DESIGN §7.3).
+   default `tile_budget_mb`.
 4. Load all three into `data/tiles/tiles.sqlite`.
 5. "Hallo" page renders `/tiles/{z}/{x}/{y}.mvt` with self-hosted glyphs and
    sprites. Dev tools: **no third-party requests**.
@@ -162,7 +162,7 @@ Store `.env`, `.env.backup` and `ts-state/` in the password manager.
 - [ ] `check-dns.sh --write-test` is all green for `lp.example.de`, and Hausmeister's checks are still green
 - [ ] `https://lp.example.de` shows "Hallo" + a map with a trusted certificate, from tailnet devices only
 - [ ] The isolation test (step 12) passes in all four directions
-- [ ] The runtime checks (step 9) are recorded, and DESIGN.md is updated where results differ
+- [ ] The runtime checks (step 9) are recorded
 - [ ] Tile sizes are measured and `tile_budget_mb` is decided
 - [ ] Litestream is replicating to the **new** bucket; `restore-test.sh` passes; both projects' timers are listed
 - [ ] Every container in the trespass stack has a `mem_limit`; the host has ≥ 4 GB RAM

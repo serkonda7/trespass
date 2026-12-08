@@ -1,4 +1,4 @@
-// Keeps locations_fts in sync (DESIGN §5.9). Every write to an indexed field
+// Keeps locations_fts in sync. Every write to an indexed field
 // calls reindexLocations in its own transaction.
 // PRIVACY: index only view-level text (name, description, tags, place, approved
 // history). Never notes, parking, coordinates, photo/visit text, or drafts —
@@ -19,7 +19,7 @@ function chunks<T>(list: readonly T[]): T[][] {
   return out;
 }
 
-export type SearchDocument = {
+type SearchDocument = {
   name: string;
   description: string;
   history: string;
@@ -28,7 +28,7 @@ export type SearchDocument = {
 };
 
 /** The five indexed columns of one location (all view-level). */
-export function searchDocument(
+function searchDocument(
   loc: Pick<Location, "name" | "description" | "country" | "adminArea">,
   tagNames: readonly string[],
   historyTexts: readonly string[] = [],
@@ -40,12 +40,6 @@ export function searchDocument(
     tags: normalizeSearchText(tagNames.join(" ")),
     place: normalizeSearchText([loc.country, loc.adminArea].filter(Boolean).join(" ")),
   };
-}
-
-/** Removes rows from the index (deleted locations). */
-export function removeFromIndex(db: DbOrTx, ids: readonly string[]): void {
-  for (const part of chunks([...new Set(ids)]))
-    db.delete(locationsFts).where(inArray(locationsFts.locationId, part)).run();
 }
 
 /**
@@ -81,7 +75,7 @@ export function reindexLocations(db: DbOrTx, ids: readonly string[]): void {
 }
 
 /** Drops and rewrites the whole index. Returns the number of indexed locations. */
-export function rebuildSearchIndex(db: AppDb): number {
+function rebuildSearchIndex(db: AppDb): number {
   return db.transaction((tx) => {
     tx.delete(locationsFts).run();
     const ids = tx
@@ -95,7 +89,7 @@ export function rebuildSearchIndex(db: AppDb): number {
 }
 
 /** True when the index does not cover exactly the locations table. */
-export function searchIndexOutOfStep(db: DbOrTx): boolean {
+function searchIndexOutOfStep(db: DbOrTx): boolean {
   const row = db
     .select({
       locations: sql<number>`(select count(*) from ${locations})`,

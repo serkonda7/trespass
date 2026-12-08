@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the DNS setup: DOMAIN (lp.example.de) delegated from Strato to deSEC, see DESIGN §8.1.
+# Checks the DNS setup: DOMAIN (lp.example.de) delegated from Strato to deSEC.
 #   ./check-dns.sh                 read-only checks
 #   ./check-dns.sh --write-test    also writes a test TXT with DESEC_TOKEN and resolves it
 # Reads DOMAIN and DESEC_TOKEN from ./.env (or the environment).

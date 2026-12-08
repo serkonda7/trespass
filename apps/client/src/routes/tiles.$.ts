@@ -3,7 +3,7 @@ import { authCtxFromRequestCached } from "@trespass/server/auth/context";
 import { createTileGetHandler } from "@trespass/server/tiles/handler";
 import { getAppTileReader } from "@trespass/server/tiles/store";
 
-// Authenticated tile endpoint (DESIGN §7.1/§7.2). A splat file route is used
+// Authenticated tile endpoint. A splat file route is used
 // because a literal ".mvt" after a dynamic segment is not a valid param name
 // in TanStack Router. It answers 401 JSON — not a redirect — without a session.
 const GET = createTileGetHandler({

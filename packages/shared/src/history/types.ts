@@ -1,8 +1,8 @@
 // Output shapes of the history server functions. No server-only imports.
 import type { HistoryPrecision } from "./inputs";
 
-export type HistoryStatus = "draft" | "approved";
-export type ArchiveStatus = "pending" | "done" | "failed" | "skipped";
+type HistoryStatus = "draft" | "approved";
+type ArchiveStatus = "pending" | "done" | "failed" | "skipped";
 
 export type SerializedSource = {
   id: string;
@@ -14,7 +14,7 @@ export type SerializedSource = {
   archiveStatus: ArchiveStatus;
 };
 
-export type HistoryPermissions = { canEdit: boolean; canDelete: boolean; canApprove: boolean };
+type HistoryPermissions = { canEdit: boolean; canDelete: boolean; canApprove: boolean };
 
 export type SerializedHistory = {
   id: string;

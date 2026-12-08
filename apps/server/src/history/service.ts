@@ -1,4 +1,4 @@
-// History entries and their sources (DESIGN §5.4). Independent of the request;
+// History entries and their sources. Independent of the request;
 // ./functions.ts adds authMiddleware. Visibility comes only from
 // authz/history.ts (SQL); every write that changes approved text reindexes
 // the location in the same transaction (the FTS `history` column).
@@ -168,12 +168,6 @@ export function listHistory(db: AppDb, ctx: AuthCtx, locationId: string): Serial
     .orderBy(asc(history.dateFrom), asc(history.createdAt))
     .all();
   return serializeRows(db, ctx, rows, found.level);
-}
-
-export function getHistory(db: AppDb, ctx: AuthCtx, id: string): SerializedHistory {
-  const row = requireRow(db, ctx, id);
-  const [dto] = serializeRows(db, ctx, [row], levelFor(db, ctx, row.locationId));
-  return dto!;
 }
 
 /**

@@ -1,6 +1,6 @@
 # Agent briefing
 
-Trespass: private urbex log. Read DESIGN.md first.
+Trespass: private urbex log.
 
 - **Stack**: Bun, TanStack Start (Solid, SPA, Nitro), SQLite (`bun:sqlite` +
   Drizzle), Better Auth (password + passkeys, invite-only), Tailwind 4 +

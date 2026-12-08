@@ -24,7 +24,6 @@ import {
   getTrip,
   listTrips,
   removeChecklistItem,
-  removeTripStop,
   setChecklistPacked,
   setTripStops,
   updateTrip,
@@ -69,14 +68,6 @@ export const addTripStopFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(tripStopInput)
   .handler(({ context: { ctx }, data }) => addTripStop(getDb(), ctx, data));
-
-export const removeTripStopFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(tripStopInput)
-  .handler(({ context: { ctx }, data }) => {
-    removeTripStop(getDb(), ctx, data);
-    return ok;
-  });
 
 export const addChecklistItemFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

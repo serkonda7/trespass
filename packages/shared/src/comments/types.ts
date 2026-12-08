@@ -1,7 +1,7 @@
 // Output shape of the comment server functions. No server-only imports.
 import type { CommentTargetKind } from "./inputs";
 
-export type CommentPermissions = { canEdit: boolean; canDelete: boolean; canReply: boolean };
+type CommentPermissions = { canEdit: boolean; canDelete: boolean; canReply: boolean };
 
 export type SerializedComment = {
   id: string;

@@ -1,4 +1,4 @@
-// Metric geo maths (DESIGN §9). Dependency-free helpers used by the location
+// Metric geo maths. Dependency-free helpers used by the location
 // service and by tests; all coordinates are WGS84 in degrees.
 import type { Bbox, Point } from "./types";
 

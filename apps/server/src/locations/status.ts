@@ -1,4 +1,4 @@
-// Effective status of a location (DESIGN §2, §9): `visited` is derived from
+// Effective status of a location: `visited` is derived from
 // visits, but the latest stored status set AFTER the last visit wins. The
 // expression runs in SQL so the list filter and the output cannot disagree.
 

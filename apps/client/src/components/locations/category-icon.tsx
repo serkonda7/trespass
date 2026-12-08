@@ -1,4 +1,4 @@
-// Category icons (DESIGN §2). The seeded categories store an icon key
+// Category icons. The seeded categories store an icon key
 // ("factory", "hospital", …); this maps each key to a Tabler icon. Unknown
 // keys (admin edits) fall back to a plain circle.
 import { splitProps } from "solid-js";
@@ -32,7 +32,7 @@ export const CATEGORY_ICONS: Record<string, IconComponent> = {
   circle: IconCircle,
 };
 
-export const categoryIconComponent = (name: string | null | undefined): IconComponent =>
+const categoryIconComponent = (name: string | null | undefined): IconComponent =>
   (name && CATEGORY_ICONS[name]) || IconCircle;
 
 export function CategoryIcon(props: { name: string | null | undefined } & IconProps) {

@@ -4,7 +4,7 @@
 // - `photo:ID` embeds resolve via the caller (resolvePhotoEmbeds); unresolved
 //   ones disappear.
 
-export type MarkdownOptions = {
+type MarkdownOptions = {
   /** Return a URL for a photo embed, or null to drop the image. */
   resolvePhoto?: (id: string) => string | null;
 };

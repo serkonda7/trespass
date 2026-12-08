@@ -1,4 +1,4 @@
-// App-level actions (DESIGN §3.5). The table and `can` live in lib/ so pages
+// App-level actions. The table and `can` live in lib/ so pages
 // can use the same check as the server without importing server modules.
 
 import type { AuthCtx } from "@trespass/shared/authz/ctx";

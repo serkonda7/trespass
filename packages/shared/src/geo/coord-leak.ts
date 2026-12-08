@@ -1,10 +1,10 @@
-// Free-text coordinate warning (DESIGN §3.4 rule 8). Flags decimal pairs,
+// Free-text coordinate warning. Flags decimal pairs,
 // DMS, full plus codes, UTM and links to common map apps / geo: URIs. Deliberately
 // conservative: plain years, prices and things like "Tor 3, 2. Stock" are not
 // coordinates and must not trigger the warning.
 import { type CoordinateSpan, findCoordinateSpans } from "./parse-coords";
 
-export type CoordinateLike =
+type CoordinateLike =
   | CoordinateSpan
   | {
       start: number;
