@@ -379,7 +379,7 @@ export function decideCandidate(db: AppDb, ctx: AuthCtx, raw: DecideCandidateInp
           categoryId: categoryIdFor(tx, payload.categoryKey, input.categoryId),
           description:
             input.description !== undefined ? input.description : (payload.description ?? null),
-          status: input.decision === "accept" ? "confirmed" : "idea",
+          status: input.decision === "accept" ? "researched" : "idea",
           point: { lat: row.lat, lon: row.lon },
         }).id;
       } else throw invalid();

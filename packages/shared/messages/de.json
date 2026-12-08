@@ -216,7 +216,7 @@
   "map_filters": "Filter",
   "map_filters_active": "{count} Filter aktiv",
   "location_status_idea": "Idee",
-  "location_status_confirmed": "Bestätigt",
+  "location_status_researched": "Recherchiert",
   "location_status_sealed": "Versiegelt",
   "location_status_redeveloped": "Umgenutzt",
   "location_status_demolished": "Abgerissen",

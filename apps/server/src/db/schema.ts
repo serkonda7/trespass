@@ -23,7 +23,7 @@ export const PRINCIPAL_KINDS = ["user", "group"] as const;
 /** Stored statuses; `visited` is derived from visits (DESIGN §2). */
 export const LOCATION_STATUSES = [
   "idea",
-  "confirmed",
+  "researched",
   "sealed",
   "redeveloped",
   "demolished",

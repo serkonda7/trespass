@@ -5,7 +5,7 @@ import type { GeoJsonPolygon, Point } from "../geo/types";
 
 export type LocationStatus =
   | "idea"
-  | "confirmed"
+  | "researched"
   | "visited"
   | "sealed"
   | "redeveloped"

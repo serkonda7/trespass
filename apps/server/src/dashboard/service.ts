@@ -16,7 +16,7 @@ import { listFeed, yearReview } from "../visits/service";
 
 const STATUSES: readonly LocationStatus[] = [
   "idea",
-  "confirmed",
+  "researched",
   "visited",
   "sealed",
   "redeveloped",
